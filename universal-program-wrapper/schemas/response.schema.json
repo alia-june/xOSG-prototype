@@ -2,16 +2,129 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:upw:response:0.1",
   "type": "object",
-  "required": ["protocol", "request_id", "wrapper_outcome", "diagnostics", "evidence"],
+  "required": [
+    "protocol",
+    "request_id",
+    "wrapper_outcome",
+    "diagnostics",
+    "evidence"
+  ],
   "properties": {
-    "protocol": {"const": "upw/0.1"},
-    "request_id": {"type": "string"},
-    "wrapper_outcome": {"enum": ["SUCCESS", "NO_CHANGE", "PARTIAL", "FAILED", "ABORTED", "UNKNOWN", "WRAPPER_ERROR"]},
-    "operation_id": {"type": ["string", "null"]},
+    "protocol": {
+      "const": "upw/0.1"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "wrapper_outcome": {
+      "enum": [
+        "SUCCESS",
+        "NO_CHANGE",
+        "PARTIAL",
+        "FAILED",
+        "ABORTED",
+        "UNKNOWN",
+        "WRAPPER_ERROR"
+      ]
+    },
+    "operation_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "result": {},
-    "raw": {"type": ["object", "null"]},
-    "diagnostics": {"type": "array"},
-    "evidence": {"type": "array"}
+    "raw": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "exit_code": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "stdout_base64": {
+          "type": "string"
+        },
+        "stderr_base64": {
+          "type": "string"
+        },
+        "stdout_decoding_loss": {
+          "type": "boolean"
+        },
+        "stderr_decoding_loss": {
+          "type": "boolean"
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "output_limit_exceeded": {
+          "type": "boolean"
+        },
+        "output_truncated": {
+          "type": "boolean"
+        },
+        "streams_complete": {
+          "type": "boolean"
+        },
+        "stdin_complete": {
+          "type": "boolean"
+        },
+        "process_reaped": {
+          "type": "boolean"
+        },
+        "captured_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777216
+        },
+        "observed_bytes": {
+          "type": "object",
+          "required": [
+            "stdout",
+            "stderr"
+          ],
+          "properties": {
+            "stdout": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stderr": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "max_output_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        }
+      },
+      "required": [
+        "exit_code",
+        "stdout",
+        "stderr"
+      ],
+      "additionalProperties": true,
+      "description": "Retained capture only. Truncation and decoding loss are explicit; full output cannot be promised after an abort."
+    },
+    "diagnostics": {
+      "type": "array"
+    },
+    "evidence": {
+      "type": "array"
+    }
   },
   "additionalProperties": true
 }

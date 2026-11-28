@@ -1,45 +1,44 @@
-# Universal Program Wrapper v0.1
+# Universal Program Wrapper 0.1.1
 
-Status: extracted standalone working unit.
+UPW gives explicitly declared programs and tools a common JSON boundary: discover an operation, validate its inputs, invoke its configured adapter, and receive a structured outcome with retained process evidence. It is a standalone Python reference kit for AI tooling and other callers that need a consistent program interface.
 
-The Universal Program Wrapper (UPW) provides one stable JSON boundary around programs and tools. It normalizes discovery, request validation, invocation, results, provenance carriage, and adapter behavior without absorbing the safety policy layer above it or the program-specific semantics below it.
+Release 0.1.1 hardens validation, timeout ceilings, bounded process-output capture, native-handler outcomes and the CLI failure path. The wire protocol remains `upw/0.1`. See the [repair validation record](REPAIR_VALIDATION.md) for exercised behavior and limits.
 
-## Owns
+## Provided capabilities
 
-- JSON stdin/stdout request-response contract.
-- Typed/versioned envelopes and request IDs.
-- Operation registry and introspection.
-- Schema validation at the wrapper boundary.
-- Adapter dispatch.
-- Legacy CLI translation: structured input -> argv/stdin/env -> stdout/stderr/exit -> normalized JSON.
-- Raw process outcome preservation alongside normalized wrapper outcome.
+- `describe`, `operations`, `schema`, `version` and per-operation `status` controls.
+- Handwritten checks for the supported manifest and request contract, with accompanying JSON Schema documents.
+- Legacy CLI dispatch through an exact absolute executable path, individual arguments, `shell=False`, and explicitly constructed environment variables.
+- Positive integer timeouts: a request can shorten its adapter ceiling.
+- A combined retained stdout/stderr budget: 1 MiB by default, configurable up to 16 MiB in the manifest.
+- Raw exit code and retained streams alongside the normalized outcome, including normalization errors, timeouts and output overflow.
+- Explicit invalid-UTF-8 diagnostics and base64 copies of affected retained streams.
+- Embedded native handlers with an explicit outcome and JSON-safe result; handler return objects remain unmodified.
 - Provenance and authority-context carriage as data.
-- Explicit side-effect and capability declarations supplied by manifests.
-- Transport-neutral core callable from CLI, IPC, service, or another adapter.
 
-## Does not own
+## Run the kit
 
-- `sf-Program-Access` safety/containment policy.
-- Authority grants or privilege elevation.
-- Bitcode semantic verification / State Frames / State Witnesses.
-- Windows minifilter behavior.
-- File cataloging or lineage storage.
-- The wrapped program's internal semantics.
-- Attestation merely because metadata is present.
-
-## Quick start
+Use Python 3.11 or later. No runtime dependencies beyond the standard library are required.
 
 ```bash
-python -m upw.cli --manifest examples/python_manifest.json < request.json
+python -m upw.cli --manifest examples/python_manifest.json < examples/request_describe.json
 ```
 
-For real use, replace the example executable path with an exact executable path valid on the host.
+Replace the example executable placeholder with the exact path valid on the host before invoking it. Inspect and authorize the configured program separately. The CLI accepts one request and writes one JSON response; human startup diagnostics go to stderr. `--help` also returns JSON.
 
-## Canonical stream behavior
+```bash
+python validate.py
+python -W error::ResourceWarning -m unittest discover -s tests -v
+```
 
-- stdin: one JSON request object per invocation.
-- stdout: one JSON response object only.
-- stderr: human diagnostics only.
-- wrapper must not mix human prose into stdout.
+The validator performs static/package checks without invoking a wrapped program. The tests invoke only the supplied synthetic fixture through the current Python interpreter, plus synthetic in-process handlers.
 
-See `ARCHITECTURE.md`, `SPEC.md`, and `CANON.md`.
+## Operating boundary
+
+Executable availability and handler registration are readiness observations. They do not grant authority, establish trust, enforce declared side effects, or prove that a future launch will succeed. Manifest evidence levels do not promote themselves.
+
+Legacy timeout and overflow handling terminates the direct child when needed and reports capture/cleanup status. It does not contain descendants. Native handlers run in process without timeout or memory containment. The capture budget bounds retained process bytes; it does not bound total response size, request/native-result memory, child memory, disk writes or CPU consumption.
+
+The surrounding safety-policy layer, `sf-Program-Access`, BitCore verification, catalogs, State Frames/State Witnesses and kernel/driver behavior are outside this kit. No orchestration integration or deployment is included.
+
+[Protocol specification](SPEC.md) · [Architecture](ARCHITECTURE.md) · [Source canon](CANON.md) · [Changelog](CHANGELOG.md) · [Publication history](PUBLICATION_NOTES.md)

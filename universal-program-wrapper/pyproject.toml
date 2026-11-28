@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "universal-program-wrapper"
-version = "0.1.0"
+version = "0.1.1"
 description = "Standalone reference Universal Program Wrapper"
 requires-python = ">=3.11"
 

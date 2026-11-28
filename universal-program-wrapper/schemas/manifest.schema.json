@@ -2,17 +2,40 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:upw:manifest:0.1",
   "type": "object",
-  "required": ["manifest_version", "program", "operations"],
+  "required": [
+    "manifest_version",
+    "program",
+    "operations"
+  ],
   "properties": {
-    "manifest_version": {"const": "upw-manifest/0.1"},
+    "manifest_version": {
+      "const": "upw-manifest/0.1"
+    },
     "program": {
       "type": "object",
-      "required": ["program_id"],
+      "required": [
+        "program_id"
+      ],
       "properties": {
-        "program_id": {"type": "string", "minLength": 1},
-        "alias": {"type": "string"},
-        "version": {"type": "string"},
-        "evidence_level": {"enum": ["declared", "discovered", "tested", "observed", "attested"]}
+        "program_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alias": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "evidence_level": {
+          "enum": [
+            "declared",
+            "discovered",
+            "tested",
+            "observed",
+            "attested"
+          ]
+        }
       },
       "additionalProperties": true
     },
@@ -20,14 +43,205 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["operation_id", "adapter"],
+        "required": [
+          "operation_id",
+          "adapter"
+        ],
         "properties": {
-          "operation_id": {"type": "string", "minLength": 1},
-          "alias": {"type": "string"},
-          "evidence_level": {"enum": ["declared", "discovered", "tested", "observed", "attested"]},
-          "input": {"type": "object"},
-          "side_effects": {"type": "array"},
-          "adapter": {"type": "object"}
+          "operation_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "alias": {
+            "type": "string"
+          },
+          "evidence_level": {
+            "enum": [
+              "declared",
+              "discovered",
+              "tested",
+              "observed",
+              "attested"
+            ]
+          },
+          "input": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "any",
+                        "string",
+                        "integer",
+                        "number",
+                        "boolean",
+                        "object",
+                        "array"
+                      ]
+                    },
+                    "required": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "allow_extra": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "side_effects": {
+            "type": "array"
+          },
+          "adapter": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "executable"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "legacy_cli"
+                  },
+                  "executable": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[^\u0000]*$",
+                    "description": "Must be an absolute executable path on the running host; runtime checks host path semantics."
+                  },
+                  "argv": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "literal"
+                          ],
+                          "properties": {
+                            "literal": {
+                              "type": "string",
+                              "pattern": "^[^\u0000]*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "param"
+                          ],
+                          "properties": {
+                            "param": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "required": {
+                              "type": "boolean"
+                            },
+                            "flag": {
+                              "type": "string",
+                              "minLength": 1,
+                              "pattern": "^[^\u0000]*$"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "env": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[^=\u0000]+$"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^[^\u0000]*$"
+                    }
+                  },
+                  "inherit_env": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[^=\u0000]+$"
+                    }
+                  },
+                  "stdin_param": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "stdout": {
+                    "enum": [
+                      "text",
+                      "json",
+                      "lines"
+                    ]
+                  },
+                  "exit_map": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^-?(0|[1-9][0-9]*)$"
+                    },
+                    "additionalProperties": {
+                      "enum": [
+                        "SUCCESS",
+                        "NO_CHANGE",
+                        "PARTIAL",
+                        "FAILED",
+                        "ABORTED",
+                        "UNKNOWN",
+                        "WRAPPER_ERROR"
+                      ]
+                    }
+                  },
+                  "timeout_ms": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3600000,
+                    "default": 30000
+                  },
+                  "max_output_bytes": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16777216,
+                    "default": 1048576,
+                    "description": "Combined retained stdout/stderr bytes. Not a bound on child memory, disk, descendants or native handlers."
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "native"
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
         },
         "additionalProperties": true
       }
