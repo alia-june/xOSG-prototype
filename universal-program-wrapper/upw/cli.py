@@ -3,38 +3,36 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from .core import PROTOCOL, UniversalProgramWrapper, WrapperError, parse_json
 
-from .core import UniversalProgramWrapper
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise WrapperError(message)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Universal Program Wrapper reference CLI")
-    parser.add_argument("--manifest", required=True, help="Path to a UPW manifest JSON file")
-    args = parser.parse_args()
-
+def main(argv=None):
+    request_id = ""
     try:
-        request = json.load(sys.stdin)
-        wrapper = UniversalProgramWrapper.from_file(args.manifest)
-        response = wrapper.handle(request)
-        json.dump(response, sys.stdout, separators=(",", ":"), ensure_ascii=False)
-        sys.stdout.write("\n")
-        return 0 if response["wrapper_outcome"] != "WRAPPER_ERROR" else 2
+        parser = _Parser(add_help=False)
+        parser.add_argument("--manifest")
+        parser.add_argument("--help", action="store_true")
+        args = parser.parse_args(argv)
+        if args.help:
+            response = UniversalProgramWrapper._response("", "SUCCESS", result={"usage": "upw --manifest MANIFEST < request.json", "protocol": PROTOCOL, "wrapper_version": "0.1.1"})
+        else:
+            if not args.manifest: raise WrapperError("--manifest is required")
+            request = parse_json(sys.stdin.read())
+            if type(request) is dict and type(request.get("request_id")) is str: request_id = request["request_id"]
+            response = UniversalProgramWrapper.from_file(args.manifest).handle(request)
+        encoded = json.dumps(response, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
     except Exception as exc:
-        # stdout remains machine JSON even for wrapper startup errors.
-        response = {
-            "protocol": "upw/0.1",
-            "request_id": "",
-            "wrapper_outcome": "WRAPPER_ERROR",
-            "operation_id": None,
-            "result": None,
-            "raw": None,
-            "diagnostics": [{"type": "startup", "message": f"{type(exc).__name__}: {exc}"}],
-            "evidence": [],
-        }
-        json.dump(response, sys.stdout, separators=(",", ":"), ensure_ascii=False)
-        sys.stdout.write("\n")
-        print(f"UPW startup error: {type(exc).__name__}: {exc}", file=sys.stderr)
-        return 2
+        message = str(exc)[:2048] if isinstance(exc, WrapperError) else type(exc).__name__
+        response = UniversalProgramWrapper._response(request_id, "WRAPPER_ERROR", diagnostics=[{"type": "startup", "message": message}])
+        encoded = json.dumps(response, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+        print("UPW startup error: " + message, file=sys.stderr)
+    sys.stdout.write(encoded + "\n")
+    return 2 if response["wrapper_outcome"] == "WRAPPER_ERROR" else 0
 
 
 if __name__ == "__main__":
