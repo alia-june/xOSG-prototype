@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Standalone Rich Text Box with Autocomplete and Debugger</title>
+  <style>
+    :root {
+      --bg: #111827;
+      --panel: #172033;
+      --panel-2: #202c45;
+      --panel-3: #0f172a;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-2: #93c5fd;
+      --danger: #f87171;
+      --warning: #fbbf24;
+      --success: #34d399;
+      --editor-bg: #f8fafc;
+      --editor-text: #111827;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+      --radius: 12px;
+      --menu-height: 46px;
+      --toolbar-height: 44px;
+      --status-height: 30px;
+      --debug-width: 390px;
+      --settings-width: 390px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    body {
+      display: grid;
+      grid-template-rows: var(--menu-height) 1fr var(--status-height);
+    }
+
+    .top-menu {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: linear-gradient(180deg, #1f2937, #111827);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .top-menu .brand {
+      min-width: 200px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-2);
+    }
+
+    .menu-button,
+    .toolbar-button,
+    .object-button,
+    .small-button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      cursor: pointer;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .menu-button:hover,
+    .toolbar-button:hover,
+    .object-button:hover,
+    .small-button:hover {
+      border-color: var(--accent);
+      background: #263653;
+    }
+
+    .menu-button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1220;
+      font-weight: 700;
+    }
+
+    .app-shell {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 0;
+      transition: grid-template-columns 140ms ease;
+    }
+
+    .app-shell.show-debug {
+      grid-template-columns: minmax(0, 1fr) var(--debug-width);
+    }
+
+    .app-shell.show-settings {
+      grid-template-columns: minmax(0, 1fr) var(--settings-width);
+    }
+
+    .main-pane {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: var(--toolbar-height) 1fr;
+      background: var(--panel-3);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      overflow-x: auto;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+    }
+
+    .toolbar-group:last-child {
+      border-right: none;
+    }
+
+    .toolbar-select,
+    .toolbar-input {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-3);
+      color: var(--text);
+      padding: 7px 9px;
+      font-size: 13px;
+    }
+
+    .editor-frame {
+      min-height: 0;
+      padding: 12px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    .editor-scroll-host {
+      min-height: 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--editor-bg);
+      box-shadow: var(--shadow);
+      overflow: auto;
+      position: relative;
+    }
+
+    #editor {
+      min-height: 100%;
+      padding: 18px 22px 280px 22px;
+      outline: none;
+      color: var(--editor-text);
+      font-size: 17px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    #editor:empty::before {
+      content: attr(data-placeholder);
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    #editor img.editor-image {
+      max-width: min(100%, 780px);
+      height: auto;
+      display: block;
+      margin: 12px 0;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .rich-object {
+      display: inline-block;
+      vertical-align: baseline;
+      margin: 2px 4px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid #93c5fd;
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-size: 0.9em;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .rich-card {
+      display: block;
+      margin: 12px 0;
+      padding: 12px 14px;
+      border-left: 5px solid #60a5fa;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #0f172a;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.09);
+    }
+
+    .rich-card strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .autocomplete-popup {
+      position: fixed;
+      z-index: 1000;
+      width: 280px;
+      max-height: 260px;
+      overflow-y: auto;
+      display: none;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      background: #0f172a;
+      color: #e5e7eb;
+      box-shadow: var(--shadow);
+      font-size: 14px;
+    }
+
+    .autocomplete-popup.visible {
+      display: block;
+    }
+
+    .suggestion-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .suggestion-row:last-child {
+      border-bottom: none;
+    }
+
+    .suggestion-row.active,
+    .suggestion-row:hover {
+      background: #1d4ed8;
+    }
+
+    .suggestion-label {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+
+    .suggestion-meta {
+      color: #bfdbfe;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .side-pane {
+      min-width: 0;
+      min-height: 0;
+      border-left: 1px solid var(--border);
+      background: #0b1220;
+      overflow: hidden;
+      display: none;
+      grid-template-rows: auto 1fr;
+    }
+
+    .app-shell.show-debug #debugPane,
+    .app-shell.show-settings #settingsPane {
+      display: grid;
+    }
+
+    .side-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: #111827;
+    }
+
+    .side-header h2 {
+      margin: 0;
+      font-size: 15px;
+      color: var(--accent-2);
+    }
+
+    .side-content {
+      min-height: 0;
+      overflow: auto;
+      padding: 10px;
+    }
+
+    .debug-controls,
+    .settings-controls {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .debug-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .debug-card,
+    .settings-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #111827;
+      overflow: hidden;
+    }
+
+    .debug-card h3,
+    .settings-card h3 {
+      margin: 0;
+      padding: 8px 10px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+      color: #c7d2fe;
+      background: #172033;
+    }
+
+    .debug-body,
+    .settings-body {
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      color: #d1d5db;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .settings-body {
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    .setting-row {
+      display: grid;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+
+    .setting-row label {
+      font-weight: 700;
+      color: #dbeafe;
+    }
+
+    .setting-row input,
+    .setting-row textarea,
+    .setting-row select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #020617;
+      color: var(--text);
+      padding: 8px;
+      font: inherit;
+    }
+
+    .setting-row textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .status-bar {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 12px;
+      align-items: center;
+      padding: 4px 10px;
+      border-top: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--muted);
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .status-pill {
+      color: #dbeafe;
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+
+    @media (max-width: 920px) {
+      :root {
+        --debug-width: 100vw;
+        --settings-width: 100vw;
+      }
+
+      .app-shell.show-debug,
+      .app-shell.show-settings {
+        grid-template-columns: 0 1fr;
+      }
+
+      .top-menu .brand {
+        min-width: auto;
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-menu" role="navigation" aria-label="Primary menu">
+    <div class="brand">Rich Text Engine</div>
+    <button id="mainButton" class="menu-button active" type="button">Main</button>
+    <button id="settingsButton" class="menu-button" type="button">Setting</button>
+    <button id="debugButton" class="menu-button" type="button">Debug</button>
+  </header>
+
+  <main id="appShell" class="app-shell">
+    <section class="main-pane" aria-label="Editor workspace">
+      <div class="toolbar" role="toolbar" aria-label="Editor toolbar">
+        <div class="toolbar-group">
+          <button class="toolbar-button" type="button" data-command="bold"><strong>B</strong></button>
+          <button class="toolbar-button" type="button" data-command="italic"><em>I</em></button>
+          <button class="toolbar-button" type="button" data-command="underline"><u>U</u></button>
+          <button class="toolbar-button" type="button" data-command="insertUnorderedList">• List</button>
+          <button class="toolbar-button" type="button" data-command="insertOrderedList">1. List</button>
+        </div>
+
+        <div class="toolbar-group">
+          <select id="blockFormat" class="toolbar-select" aria-label="Block format">
+            <option value="P">Paragraph</option>
+            <option value="H1">Heading 1</option>
+            <option value="H2">Heading 2</option>
+            <option value="H3">Heading 3</option>
+            <option value="PRE">Code Block</option>
+          </select>
+          <button id="insertLinkButton" class="toolbar-button" type="button">Link</button>
+          <button id="insertImageButton" class="toolbar-button" type="button">Image</button>
+          <input id="imageInput" class="hidden-file-input" type="file" accept="image/*" />
+        </div>
+
+        <div class="toolbar-group">
+          <button id="insertTokenButton" class="object-button" type="button">Token Object</button>
+          <button id="insertCardButton" class="object-button" type="button">Card Object</button>
+          <button id="clearButton" class="toolbar-button" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="editor-frame">
+        <div id="editorScrollHost" class="editor-scroll-host">
+          <article
+            id="editor"
+            contenteditable="true"
+            spellcheck="true"
+            data-placeholder="Type here. Use Ctrl+Space for autocomplete. Paste or drop images into the editor."
+            aria-label="Rich text editor"
+          ></article>
+        </div>
+      </div>
+    </section>
+
+    <aside id="debugPane" class="side-pane" aria-label="Out-of-band debugger">
+      <div class="side-header">
+        <h2>Out-of-Band Debugger</h2>
+      </div>
+      <div class="side-content">
+        <div class="debug-controls">
+          <select id="debugLevel" class="toolbar-select" aria-label="Debug level">
+            <option value="trace">Trace</option>
+            <option value="debug" selected>Debug</option>
+            <option value="info">Info</option>
+            <option value="warn">Warn</option>
+            <option value="error">Error</option>
+            <option value="off">Off</option>
+          </select>
+          <button id="snapshotButton" class="small-button" type="button">Capture Snapshot</button>
+          <button id="exportDebugButton" class="small-button" type="button">Export Debug JSON</button>
+          <button id="clearDebugButton" class="small-button" type="button">Clear Debug Buffer</button>
+        </div>
+        <div class="debug-grid">
+          <section class="debug-card">
+            <h3>Metrics</h3>
+            <div id="debugMetrics" class="debug-body"></div>
+          </section>
+          <section class="debug-card">
+            <h3>Tokenizer Categories</h3>
+            <div id="debugCategories" class="debug-body"></div>
+          </section>
+          <section class="debug-card">
+            <h3>Event Log</h3>
+            <div id="debugLog" class="debug-body"></div>
+          </section>
+        </div>
+      </div>
+    </aside>
+
+    <aside id="settingsPane" class="side-pane" aria-label="Settings pane">
+      <div class="side-header">
+        <h2>Settings</h2>
+      </div>
+      <div class="side-content">
+        <section class="settings-card">
+          <h3>Autocomplete Seed List</h3>
+          <div class="settings-body">
+            <div class="setting-row">
+              <label for="seedListInput">One entry per line</label>
+              <textarea id="seedListInput"></textarea>
+            </div>
+            <button id="applySeedListButton" class="small-button" type="button">Apply Seed List</button>
+          </div>
+        </section>
+        <section class="settings-card" style="margin-top: 10px;">
+          <h3>Tokenizer Options</h3>
+          <div class="settings-body">
+            <div class="setting-row">
+              <label for="minimumWordLength">Minimum content word length</label>
+              <input id="minimumWordLength" type="number" min="1" max="64" value="3" />
+            </div>
+            <div class="setting-row">
+              <label for="maximumSuggestions">Maximum autocomplete suggestions</label>
+              <input id="maximumSuggestions" type="number" min="3" max="50" value="12" />
+            </div>
+            <button id="applyTokenizerSettingsButton" class="small-button" type="button">Apply Tokenizer Settings</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="status-bar" aria-label="Status bar">
+    <div id="statusMessage">Ready.</div>
+    <div id="wordCount" class="status-pill">Words: 0</div>
+    <div id="objectCount" class="status-pill">Objects: 0</div>
+    <div id="debugState" class="status-pill">Debug: debug</div>
+  </footer>
+
+  <div id="autocompletePopup" class="autocomplete-popup" role="listbox" aria-label="Autocomplete suggestions"></div>
+
+  <script>
+    "use strict";
+
+    const AppState = {
+      activePane: "main",
+      minimumWordLength: 3,
+      maximumSuggestions: 12,
+      autocomplete: {
+        isOpen: false,
+        activeIndex: 0,
+        candidates: [],
+        currentPrefix: "",
+        replacementRange: null
+      },
+      predeterminedSuggestions: [
+        "Body", "Mind", "Heart", "Soul", "Life", "Pipeline", "Tokenizer", "Autocomplete",
+        "Debugger", "Snapshot", "Registry", "Factory", "Module", "Plugin", "Junction",
+        "Hypervisor", "Diagnostics", "RichText", "Image", "Object", "Command", "State",
+        "Configuration", "Execution", "Branch", "Transform", "Validate", "Render", "Inspect"
+      ]
+    };
+
+    const Elements = {
+      appShell: document.getElementById("appShell"),
+      mainButton: document.getElementById("mainButton"),
+      settingsButton: document.getElementById("settingsButton"),
+      debugButton: document.getElementById("debugButton"),
+      editor: document.getElementById("editor"),
+      editorScrollHost: document.getElementById("editorScrollHost"),
+      autocompletePopup: document.getElementById("autocompletePopup"),
+      blockFormat: document.getElementById("blockFormat"),
+      insertLinkButton: document.getElementById("insertLinkButton"),
+      insertImageButton: document.getElementById("insertImageButton"),
+      imageInput: document.getElementById("imageInput"),
+      insertTokenButton: document.getElementById("insertTokenButton"),
+      insertCardButton: document.getElementById("insertCardButton"),
+      clearButton: document.getElementById("clearButton"),
+      statusMessage: document.getElementById("statusMessage"),
+      wordCount: document.getElementById("wordCount"),
+      objectCount: document.getElementById("objectCount"),
+      debugState: document.getElementById("debugState"),
+      debugLevel: document.getElementById("debugLevel"),
+      debugMetrics: document.getElementById("debugMetrics"),
+      debugCategories: document.getElementById("debugCategories"),
+      debugLog: document.getElementById("debugLog"),
+      snapshotButton: document.getElementById("snapshotButton"),
+      exportDebugButton: document.getElementById("exportDebugButton"),
+      clearDebugButton: document.getElementById("clearDebugButton"),
+      seedListInput: document.getElementById("seedListInput"),
+      applySeedListButton: document.getElementById("applySeedListButton"),
+      minimumWordLength: document.getElementById("minimumWordLength"),
+      maximumSuggestions: document.getElementById("maximumSuggestions"),
+      applyTokenizerSettingsButton: document.getElementById("applyTokenizerSettingsButton")
+    };
+
+    class RingBuffer {
+      constructor(limit) {
+        this.limit = limit;
+        this.items = [];
+      }
+
+      push(item) {
+        this.items.push(item);
+        if (this.items.length > this.limit) {
+          this.items.shift();
+        }
+      }
+
+      clear() {
+        this.items.length = 0;
+      }
+
+      toArray() {
+        return this.items.slice();
+      }
+    }
+
+    class OutOfBandDebugger {
+      constructor(options) {
+        this.level = options.level || "debug";
+        this.buffer = new RingBuffer(options.bufferLimit || 400);
+        this.levelRank = {
+          trace: 10,
+          debug: 20,
+          info: 30,
+          warn: 40,
+          error: 50,
+          off: 999
+        };
+        this.snapshots = [];
+      }
+
+      setLevel(level) {
+        this.level = level;
+        this.log("info", "Debugger level changed.", { level });
+      }
+
+      shouldLog(level) {
+        return this.levelRank[level] >= this.levelRank[this.level];
+      }
+
+      log(level, message, data = {}) {
+        if (!this.shouldLog(level)) {
+          return;
+        }
+
+        this.buffer.push({
+          timestamp: new Date().toISOString(),
+          level,
+          message,
+          data
+        });
+
+        renderDebugLog();
+      }
+
+      snapshot(name, payload) {
+        const snapshot = {
+          timestamp: new Date().toISOString(),
+          name,
+          payload
+        };
+
+        this.snapshots.push(snapshot);
+        this.log("info", "Snapshot captured.", { name });
+        return snapshot;
+      }
+
+      clear() {
+        this.buffer.clear();
+        this.log("info", "Debug buffer reset.");
+      }
+
+      export() {
+        return {
+          level: this.level,
+          exportedAt: new Date().toISOString(),
+          log: this.buffer.toArray(),
+          snapshots: this.snapshots.slice()
+        };
+      }
+    }
+
+    class GenericTokenizer {
+      constructor() {
+        this.rules = [];
+      }
+
+      registerRule(rule) {
+        if (!rule || !rule.name || !(rule.pattern instanceof RegExp)) {
+          throw new TypeError("Tokenizer rule requires a name and RegExp pattern.");
+        }
+
+        this.rules.push({
+          name: rule.name,
+          category: rule.category || rule.name,
+          pattern: ensureGlobalRegex(rule.pattern),
+          normalizer: rule.normalizer || ((value) => value),
+          includeInAutocomplete: Boolean(rule.includeInAutocomplete)
+        });
+      }
+
+      tokenize(text) {
+        const tokens = [];
+
+        for (const rule of this.rules) {
+          rule.pattern.lastIndex = 0;
+          let match;
+
+          while ((match = rule.pattern.exec(text)) !== null) {
+            const raw = match[0];
+            const normalized = rule.normalizer(raw);
+
+            tokens.push({
+              raw,
+              normalized,
+              category: rule.category,
+              start: match.index,
+              end: match.index + raw.length,
+              includeInAutocomplete: rule.includeInAutocomplete
+            });
+
+            if (match.index === rule.pattern.lastIndex) {
+              rule.pattern.lastIndex += 1;
+            }
+          }
+        }
+
+        tokens.sort((left, right) => left.start - right.start || right.end - left.end);
+        return tokens;
+      }
+
+      categorize(tokens) {
+        const categories = new Map();
+
+        for (const token of tokens) {
+          if (!categories.has(token.category)) {
+            categories.set(token.category, []);
+          }
+
+          categories.get(token.category).push(token);
+        }
+
+        return categories;
+      }
+    }
+
+    const Debugger = new OutOfBandDebugger({ level: "debug", bufferLimit: 500 });
+    const Tokenizer = new GenericTokenizer();
+
+    configureDefaultTokenizerRules();
+    initializeApplication();
+
+    function configureDefaultTokenizerRules() {
+      Tokenizer.registerRule({
+        name: "url",
+        category: "URL",
+        pattern: /https?:\/\/[^\s<>"]+/gi,
+        normalizer: (value) => value.trim(),
+        includeInAutocomplete: true
+      });
+
+      Tokenizer.registerRule({
+        name: "email",
+        category: "Email",
+        pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+        normalizer: (value) => value.toLowerCase(),
+        includeInAutocomplete: true
+      });
+
+      Tokenizer.registerRule({
+        name: "hashtag",
+        category: "Hashtag",
+        pattern: /#[\p{L}\p{N}_-]+/gu,
+        normalizer: (value) => value,
+        includeInAutocomplete: true
+      });
+
+      Tokenizer.registerRule({
+        name: "mention",
+        category: "Mention",
+        pattern: /@[\p{L}\p{N}_-]+/gu,
+        normalizer: (value) => value,
+        includeInAutocomplete: true
+      });
+
+      Tokenizer.registerRule({
+        name: "command",
+        category: "Command",
+        pattern: /\/[\p{L}\p{N}_-]+/gu,
+        normalizer: (value) => value,
+        includeInAutocomplete: true
+      });
+
+      Tokenizer.registerRule({
+        name: "word",
+        category: "Word",
+        pattern: /\b[\p{L}][\p{L}\p{N}'_-]*\b/gu,
+        normalizer: (value) => value.toLowerCase(),
+        includeInAutocomplete: true
+      });
+
+      Tokenizer.registerRule({
+        name: "number",
+        category: "Number",
+        pattern: /\b\d+(?:\.\d+)?\b/g,
+        normalizer: (value) => value,
+        includeInAutocomplete: false
+      });
+    }
+
+    function initializeApplication() {
+      Elements.seedListInput.value = AppState.predeterminedSuggestions.join("\n");
+      bindMenuEvents();
+      bindToolbarEvents();
+      bindEditorEvents();
+      bindDebuggerEvents();
+      bindSettingsEvents();
+      updateAllDiagnostics("initial-load");
+      Debugger.log("info", "Application initialized.");
+    }
+
+    function bindMenuEvents() {
+      Elements.mainButton.addEventListener("click", () => setActivePane("main"));
+      Elements.settingsButton.addEventListener("click", () => setActivePane("settings"));
+      Elements.debugButton.addEventListener("click", () => setActivePane("debug"));
+    }
+
+    function bindToolbarEvents() {
+      document.querySelectorAll("[data-command]").forEach((button) => {
+        button.addEventListener("click", () => {
+          executeEditorCommand(button.dataset.command);
+        });
+      });
+
+      Elements.blockFormat.addEventListener("change", () => {
+        executeEditorCommand("formatBlock", Elements.blockFormat.value);
+      });
+
+      Elements.insertLinkButton.addEventListener("click", insertLink);
+      Elements.insertImageButton.addEventListener("click", () => Elements.imageInput.click());
+      Elements.imageInput.addEventListener("change", handleImageInputChange);
+      Elements.insertTokenButton.addEventListener("click", insertTokenObject);
+      Elements.insertCardButton.addEventListener("click", insertCardObject);
+      Elements.clearButton.addEventListener("click", clearEditor);
+    }
+
+    function bindEditorEvents() {
+      Elements.editor.addEventListener("input", () => {
+        updateAllDiagnostics("editor-input");
+        requestAutocompleteUpdate(false);
+      });
+
+      Elements.editor.addEventListener("keydown", handleEditorKeyDown);
+      Elements.editor.addEventListener("keyup", handleEditorKeyUp);
+      Elements.editor.addEventListener("click", () => requestAutocompleteUpdate(false));
+      Elements.editor.addEventListener("paste", handlePaste);
+      Elements.editor.addEventListener("drop", handleDrop);
+      Elements.editor.addEventListener("dragover", (event) => event.preventDefault());
+      document.addEventListener("selectionchange", handleSelectionChange);
+      window.addEventListener("resize", () => positionAutocompletePopup());
+      Elements.editorScrollHost.addEventListener("scroll", () => positionAutocompletePopup());
+    }
+
+    function bindDebuggerEvents() {
+      Elements.debugLevel.addEventListener("change", () => {
+        Debugger.setLevel(Elements.debugLevel.value);
+        Elements.debugState.textContent = `Debug: ${Elements.debugLevel.value}`;
+      });
+
+      Elements.snapshotButton.addEventListener("click", () => {
+        const snapshot = collectDiagnosticsSnapshot("manual");
+        Debugger.snapshot("manual-editor-state", snapshot);
+        renderDebugPanels(snapshot);
+        setStatus("Snapshot captured.");
+      });
+
+      Elements.exportDebugButton.addEventListener("click", exportDebugJson);
+
+      Elements.clearDebugButton.addEventListener("click", () => {
+        Debugger.clear();
+        renderDebugLog();
+        setStatus("Debug buffer cleared.");
+      });
+    }
+
+    function bindSettingsEvents() {
+      Elements.applySeedListButton.addEventListener("click", () => {
+        AppState.predeterminedSuggestions = Elements.seedListInput.value
+          .split(/\r?\n/)
+          .map((entry) => entry.trim())
+          .filter(Boolean);
+
+        Debugger.log("info", "Autocomplete seed list updated.", {
+          count: AppState.predeterminedSuggestions.length
+        });
+        setStatus("Autocomplete seed list updated.");
+        requestAutocompleteUpdate(true);
+      });
+
+      Elements.applyTokenizerSettingsButton.addEventListener("click", () => {
+        AppState.minimumWordLength = clampInteger(Elements.minimumWordLength.value, 1, 64, 3);
+        AppState.maximumSuggestions = clampInteger(Elements.maximumSuggestions.value, 3, 50, 12);
+        Elements.minimumWordLength.value = String(AppState.minimumWordLength);
+        Elements.maximumSuggestions.value = String(AppState.maximumSuggestions);
+        Debugger.log("info", "Tokenizer settings updated.", {
+          minimumWordLength: AppState.minimumWordLength,
+          maximumSuggestions: AppState.maximumSuggestions
+        });
+        updateAllDiagnostics("settings-updated");
+        requestAutocompleteUpdate(true);
+      });
+    }
+
+    function setActivePane(paneName) {
+      AppState.activePane = paneName;
+      Elements.appShell.classList.toggle("show-debug", paneName === "debug");
+      Elements.appShell.classList.toggle("show-settings", paneName === "settings");
+
+      Elements.mainButton.classList.toggle("active", paneName === "main");
+      Elements.settingsButton.classList.toggle("active", paneName === "settings");
+      Elements.debugButton.classList.toggle("active", paneName === "debug");
+
+      closeAutocomplete();
+      Debugger.log("debug", "Active pane changed.", { paneName });
+    }
+
+    function executeEditorCommand(command, value = null) {
+      Elements.editor.focus();
+      document.execCommand(command, false, value);
+      updateAllDiagnostics(`command:${command}`);
+      Debugger.log("debug", "Editor command executed.", { command, value });
+    }
+
+    function insertLink() {
+      const url = window.prompt("Enter URL:");
+      if (!url) {
+        return;
+      }
+
+      executeEditorCommand("createLink", url);
+    }
+
+    function handleImageInputChange() {
+      const file = Elements.imageInput.files && Elements.imageInput.files[0];
+      if (!file) {
+        return;
+      }
+
+      insertImageFile(file);
+      Elements.imageInput.value = "";
+    }
+
+    function handlePaste(event) {
+      const items = event.clipboardData ? Array.from(event.clipboardData.items) : [];
+      const imageItem = items.find((item) => item.type.startsWith("image/"));
+
+      if (!imageItem) {
+        return;
+      }
+
+      event.preventDefault();
+      const file = imageItem.getAsFile();
+      insertImageFile(file);
+      Debugger.log("info", "Image pasted into editor.", {
+        type: file ? file.type : "unknown"
+      });
+    }
+
+    function handleDrop(event) {
+      const files = event.dataTransfer ? Array.from(event.dataTransfer.files) : [];
+      const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+
+      if (imageFiles.length === 0) {
+        return;
+      }
+
+      event.preventDefault();
+      Elements.editor.focus();
+
+      for (const imageFile of imageFiles) {
+        insertImageFile(imageFile);
+      }
+
+      Debugger.log("info", "Image files dropped into editor.", { count: imageFiles.length });
+    }
+
+    function insertImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        Debugger.log("warn", "Rejected non-image file insert.", {
+          type: file ? file.type : "missing-file"
+        });
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const image = document.createElement("img");
+        image.className = "editor-image";
+        image.src = reader.result;
+        image.alt = file.name || "Embedded image";
+        image.dataset.objectType = "image";
+        image.dataset.fileName = file.name || "embedded-image";
+        insertNodeAtSelection(image);
+        insertNodeAtSelection(document.createElement("br"));
+        updateAllDiagnostics("image-inserted");
+      };
+
+      reader.onerror = () => {
+        Debugger.log("error", "Failed to read image file.", {
+          name: file.name,
+          type: file.type,
+          size: file.size
+        });
+      };
+
+      reader.readAsDataURL(file);
+    }
+
+    function insertTokenObject() {
+      const label = window.prompt("Token label:", "OBJECT_TOKEN");
+      if (!label) {
+        return;
+      }
+
+      const token = document.createElement("span");
+      token.className = "rich-object";
+      token.contentEditable = "false";
+      token.dataset.objectType = "token";
+      token.textContent = label;
+      insertNodeAtSelection(token);
+      insertTextAtSelection(" ");
+      updateAllDiagnostics("token-object-inserted");
+      Debugger.log("debug", "Token object inserted.", { label });
+    }
+
+    function insertCardObject() {
+      const card = document.createElement("section");
+      card.className = "rich-card";
+      card.contentEditable = "true";
+      card.dataset.objectType = "card";
+      card.innerHTML = "<strong>Advanced Object Card</strong><span>Edit this embedded object body.</span>";
+      insertNodeAtSelection(card);
+      insertNodeAtSelection(document.createElement("br"));
+      updateAllDiagnostics("card-object-inserted");
+      Debugger.log("debug", "Card object inserted.");
+    }
+
+    function clearEditor() {
+      const confirmed = window.confirm("Clear the editor content?");
+      if (!confirmed) {
+        return;
+      }
+
+      Elements.editor.innerHTML = "";
+      updateAllDiagnostics("editor-cleared");
+      closeAutocomplete();
+      Debugger.log("warn", "Editor content cleared.");
+    }
+
+    function handleEditorKeyDown(event) {
+      if (event.ctrlKey && event.code === "Space") {
+        event.preventDefault();
+        requestAutocompleteUpdate(true);
+        return;
+      }
+
+      if (!AppState.autocomplete.isOpen) {
+        return;
+      }
+
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        moveAutocompleteSelection(1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        moveAutocompleteSelection(-1);
+      } else if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        acceptActiveAutocompleteSuggestion();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeAutocomplete();
+      }
+    }
+
+    function handleEditorKeyUp(event) {
+      const ignoredKeys = new Set([
+        "ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Enter", "Tab", "Escape", "Shift", "Control", "Alt", "Meta"
+      ]);
+
+      if (ignoredKeys.has(event.key)) {
+        return;
+      }
+
+      requestAutocompleteUpdate(false);
+    }
+
+    function handleSelectionChange() {
+      if (document.activeElement !== Elements.editor && !Elements.editor.contains(document.activeElement)) {
+        return;
+      }
+
+      if (AppState.autocomplete.isOpen) {
+        positionAutocompletePopup();
+      }
+    }
+
+    function requestAutocompleteUpdate(forceOpen) {
+      const caretContext = getCaretWordContext();
+
+      if (!caretContext || (!forceOpen && caretContext.prefix.length < 2)) {
+        closeAutocomplete();
+        return;
+      }
+
+      const candidates = buildAutocompleteCandidates(caretContext.prefix);
+
+      if (candidates.length === 0) {
+        closeAutocomplete();
+        return;
+      }
+
+      AppState.autocomplete.isOpen = true;
+      AppState.autocomplete.activeIndex = 0;
+      AppState.autocomplete.candidates = candidates;
+      AppState.autocomplete.currentPrefix = caretContext.prefix;
+      AppState.autocomplete.replacementRange = caretContext.range;
+
+      renderAutocompletePopup();
+      positionAutocompletePopup();
+      Debugger.log("trace", "Autocomplete updated.", {
+        prefix: caretContext.prefix,
+        candidateCount: candidates.length
+      });
+    }
+
+    function buildAutocompleteCandidates(prefix) {
+      const normalizedPrefix = prefix.toLowerCase();
+      const text = getPlainEditorText();
+      const tokens = Tokenizer.tokenize(text);
+      const scored = new Map();
+
+      for (const seed of AppState.predeterminedSuggestions) {
+        addAutocompleteCandidate(scored, seed, "seed", normalizedPrefix, 25);
+      }
+
+      for (const token of tokens) {
+        if (!token.includeInAutocomplete) {
+          continue;
+        }
+
+        if (token.category === "Word" && token.normalized.length < AppState.minimumWordLength) {
+          continue;
+        }
+
+        addAutocompleteCandidate(scored, token.raw, token.category, normalizedPrefix, 10);
+      }
+
+      return Array.from(scored.values())
+        .filter((candidate) => candidate.label.toLowerCase().startsWith(normalizedPrefix))
+        .filter((candidate) => candidate.label.toLowerCase() !== normalizedPrefix)
+        .sort((left, right) => right.score - left.score || left.label.localeCompare(right.label))
+        .slice(0, AppState.maximumSuggestions);
+    }
+
+    function addAutocompleteCandidate(scored, label, source, normalizedPrefix, baseScore) {
+      const cleanLabel = String(label || "").trim();
+
+      if (!cleanLabel) {
+        return;
+      }
+
+      const normalizedLabel = cleanLabel.toLowerCase();
+
+      if (!normalizedLabel.startsWith(normalizedPrefix)) {
+        return;
+      }
+
+      const existing = scored.get(normalizedLabel);
+      const score = baseScore + Math.max(0, 30 - cleanLabel.length);
+
+      if (!existing || score > existing.score) {
+        scored.set(normalizedLabel, {
+          label: cleanLabel,
+          source,
+          score
+        });
+      }
+    }
+
+    function renderAutocompletePopup() {
+      Elements.autocompletePopup.innerHTML = "";
+
+      AppState.autocomplete.candidates.forEach((candidate, index) => {
+        const row = document.createElement("div");
+        row.className = `suggestion-row${index === AppState.autocomplete.activeIndex ? " active" : ""}`;
+        row.role = "option";
+        row.dataset.index = String(index);
+
+        const label = document.createElement("div");
+        label.className = "suggestion-label";
+        label.textContent = candidate.label;
+
+        const meta = document.createElement("div");
+        meta.className = "suggestion-meta";
+        meta.textContent = candidate.source;
+
+        row.append(label, meta);
+        row.addEventListener("mousedown", (event) => {
+          event.preventDefault();
+          AppState.autocomplete.activeIndex = index;
+          acceptActiveAutocompleteSuggestion();
+        });
+
+        Elements.autocompletePopup.appendChild(row);
+      });
+
+      Elements.autocompletePopup.classList.add("visible");
+    }
+
+    function positionAutocompletePopup() {
+      if (!AppState.autocomplete.isOpen) {
+        return;
+      }
+
+      const range = getCurrentSelectionRange();
+      if (!range) {
+        closeAutocomplete();
+        return;
+      }
+
+      const caretRect = getRangeClientRect(range);
+      const fallbackRect = Elements.editor.getBoundingClientRect();
+      const left = Math.min(
+        Math.max((caretRect ? caretRect.left : fallbackRect.left) + 2, 8),
+        window.innerWidth - 300
+      );
+      const top = Math.min(
+        Math.max((caretRect ? caretRect.bottom : fallbackRect.top + 36) + 6, 8),
+        window.innerHeight - 280
+      );
+
+      Elements.autocompletePopup.style.left = `${left}px`;
+      Elements.autocompletePopup.style.top = `${top}px`;
+    }
+
+    function moveAutocompleteSelection(delta) {
+      const count = AppState.autocomplete.candidates.length;
+      if (count === 0) {
+        return;
+      }
+
+      AppState.autocomplete.activeIndex = (AppState.autocomplete.activeIndex + delta + count) % count;
+      renderAutocompletePopup();
+    }
+
+    function acceptActiveAutocompleteSuggestion() {
+      const candidate = AppState.autocomplete.candidates[AppState.autocomplete.activeIndex];
+      if (!candidate) {
+        closeAutocomplete();
+        return;
+      }
+
+      replaceCaretWord(candidate.label);
+      Debugger.log("debug", "Autocomplete suggestion accepted.", {
+        label: candidate.label,
+        source: candidate.source
+      });
+      closeAutocomplete();
+      updateAllDiagnostics("autocomplete-accepted");
+    }
+
+    function closeAutocomplete() {
+      AppState.autocomplete.isOpen = false;
+      AppState.autocomplete.candidates = [];
+      AppState.autocomplete.activeIndex = 0;
+      AppState.autocomplete.currentPrefix = "";
+      AppState.autocomplete.replacementRange = null;
+      Elements.autocompletePopup.classList.remove("visible");
+      Elements.autocompletePopup.innerHTML = "";
+    }
+
+    function getCaretWordContext() {
+      const selection = window.getSelection();
+
+      if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) {
+        return null;
+      }
+
+      const range = selection.getRangeAt(0);
+      if (!Elements.editor.contains(range.startContainer)) {
+        return null;
+      }
+
+      if (range.startContainer.nodeType !== Node.TEXT_NODE) {
+        return { prefix: "", range };
+      }
+
+      const textNode = range.startContainer;
+      const caretOffset = range.startOffset;
+      const leftText = textNode.textContent.slice(0, caretOffset);
+      const match = leftText.match(/[\p{L}\p{N}_#@/.-]+$/u);
+      const prefix = match ? match[0] : "";
+      const replacementRange = document.createRange();
+      replacementRange.setStart(textNode, caretOffset - prefix.length);
+      replacementRange.setEnd(textNode, caretOffset);
+
+      return {
+        prefix,
+        range: replacementRange
+      };
+    }
+
+    function replaceCaretWord(replacementText) {
+      const replacementRange = AppState.autocomplete.replacementRange;
+      if (!replacementRange) {
+        insertTextAtSelection(replacementText);
+        return;
+      }
+
+      const selection = window.getSelection();
+      replacementRange.deleteContents();
+      replacementRange.insertNode(document.createTextNode(replacementText));
+      replacementRange.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(replacementRange);
+      Elements.editor.focus();
+    }
+
+    function insertTextAtSelection(text) {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) {
+        Elements.editor.appendChild(document.createTextNode(text));
+        return;
+      }
+
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      const textNode = document.createTextNode(text);
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      Elements.editor.focus();
+    }
+
+    function insertNodeAtSelection(node) {
+      const selection = window.getSelection();
+
+      if (!selection || selection.rangeCount === 0 || !Elements.editor.contains(selection.anchorNode)) {
+        Elements.editor.appendChild(node);
+        Elements.editor.focus();
+        return;
+      }
+
+      const range = selection.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(node);
+      range.setStartAfter(node);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      Elements.editor.focus();
+    }
+
+    function getCurrentSelectionRange() {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) {
+        return null;
+      }
+
+      return selection.getRangeAt(0);
+    }
+
+    function getRangeClientRect(range) {
+      if (!range) {
+        return null;
+      }
+
+      const rects = range.getClientRects();
+      if (rects.length > 0) {
+        return rects[0];
+      }
+
+      const marker = document.createElement("span");
+      marker.textContent = "\u200b";
+      range.insertNode(marker);
+      const rect = marker.getBoundingClientRect();
+      marker.remove();
+      return rect;
+    }
+
+    function updateAllDiagnostics(reason) {
+      const snapshot = collectDiagnosticsSnapshot(reason);
+      renderStatus(snapshot);
+      renderDebugPanels(snapshot);
+      Debugger.log("trace", "Diagnostics updated.", { reason });
+    }
+
+    function collectDiagnosticsSnapshot(reason) {
+      const text = getPlainEditorText();
+      const html = Elements.editor.innerHTML;
+      const tokens = Tokenizer.tokenize(text);
+      const categories = Tokenizer.categorize(tokens);
+      const objectCounts = getEditorObjectCounts();
+
+      return {
+        reason,
+        capturedAt: new Date().toISOString(),
+        metrics: {
+          characters: text.length,
+          words: countCategory(categories, "Word"),
+          urls: countCategory(categories, "URL"),
+          emails: countCategory(categories, "Email"),
+          hashtags: countCategory(categories, "Hashtag"),
+          mentions: countCategory(categories, "Mention"),
+          commands: countCategory(categories, "Command"),
+          numbers: countCategory(categories, "Number"),
+          images: objectCounts.images,
+          tokenObjects: objectCounts.tokens,
+          cards: objectCounts.cards,
+          htmlBytesApprox: new Blob([html]).size
+        },
+        categories: mapCategoriesForDisplay(categories),
+        autocomplete: {
+          isOpen: AppState.autocomplete.isOpen,
+          prefix: AppState.autocomplete.currentPrefix,
+          candidateCount: AppState.autocomplete.candidates.length
+        }
+      };
+    }
+
+    function renderStatus(snapshot) {
+      Elements.statusMessage.textContent = `Last update: ${snapshot.reason}`;
+      Elements.wordCount.textContent = `Words: ${snapshot.metrics.words}`;
+      Elements.objectCount.textContent = `Objects: ${snapshot.metrics.images + snapshot.metrics.tokenObjects + snapshot.metrics.cards}`;
+      Elements.debugState.textContent = `Debug: ${Debugger.level}`;
+    }
+
+    function renderDebugPanels(snapshot) {
+      Elements.debugMetrics.textContent = JSON.stringify(snapshot.metrics, null, 2);
+      Elements.debugCategories.textContent = JSON.stringify(snapshot.categories, null, 2);
+      renderDebugLog();
+    }
+
+    function renderDebugLog() {
+      Elements.debugLog.textContent = Debugger.buffer
+        .toArray()
+        .slice(-80)
+        .map((entry) => `[${entry.timestamp}] ${entry.level.toUpperCase()} ${entry.message} ${JSON.stringify(entry.data)}`)
+        .join("\n");
+    }
+
+    function exportDebugJson() {
+      const payload = Debugger.export();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `rich-text-debug-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setStatus("Debug JSON exported.");
+      Debugger.log("info", "Debug JSON exported.");
+    }
+
+    function getPlainEditorText() {
+      return Elements.editor.innerText || "";
+    }
+
+    function getEditorObjectCounts() {
+      return {
+        images: Elements.editor.querySelectorAll("img.editor-image").length,
+        tokens: Elements.editor.querySelectorAll('[data-object-type="token"]').length,
+        cards: Elements.editor.querySelectorAll('[data-object-type="card"]').length
+      };
+    }
+
+    function mapCategoriesForDisplay(categories) {
+      const output = {};
+
+      for (const [category, tokens] of categories.entries()) {
+        const frequency = new Map();
+
+        for (const token of tokens) {
+          frequency.set(token.normalized, (frequency.get(token.normalized) || 0) + 1);
+        }
+
+        output[category] = Array.from(frequency.entries())
+          .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+          .slice(0, 40)
+          .map(([value, count]) => ({ value, count }));
+      }
+
+      return output;
+    }
+
+    function countCategory(categories, categoryName) {
+      return categories.has(categoryName) ? categories.get(categoryName).length : 0;
+    }
+
+    function ensureGlobalRegex(pattern) {
+      const flags = pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`;
+      return new RegExp(pattern.source, flags);
+    }
+
+    function clampInteger(value, minimum, maximum, fallback) {
+      const parsed = Number.parseInt(value, 10);
+
+      if (!Number.isFinite(parsed)) {
+        return fallback;
+      }
+
+      return Math.min(maximum, Math.max(minimum, parsed));
+    }
+
+    function setStatus(message) {
+      Elements.statusMessage.textContent = message;
+    }
+  </script>
+</body>
+</html>

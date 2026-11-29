@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none';" />
+  <title>CLI Text Engine — Context Autocomplete</title>
+  <link rel="stylesheet" href="./css/light-ui.css" />
+</head>
+<body>
+  <header class="top-menu" role="navigation" aria-label="Primary menu">
+    <div class="brand">CLI Text Engine</div>
+    <button id="mainButton" class="menu-button active" type="button">Main</button>
+    <button id="settingsButton" class="menu-button" type="button">Setting</button>
+    <button id="debugButton" class="menu-button" type="button">Debug</button>
+    <button id="serverButton" class="menu-button" type="button">Server</button>
+  </header>
+
+  <main id="appShell" class="app-shell">
+    <section id="mainPane" class="main-pane" aria-label="Editor workspace">
+      <input id="imageInput" class="hidden-file-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" />
+
+      <div class="editor-frame">
+        <div id="editorScrollHost" class="editor-scroll-host">
+          <div id="promptMarker" class="cli-prompt-marker-overlay" aria-hidden="true">&gt;</div>
+          <article
+            id="editor"
+            contenteditable="true"
+            spellcheck="true"
+            data-placeholder="Type CLI notes or commands here. Use Ctrl+Space for context-aware command autocomplete. Paste or drop supported images if needed."
+            aria-label="Rich text editor"
+          ></article>
+        </div>
+      </div>
+    </section>
+
+    <aside id="debugPane" class="side-pane" aria-label="Out-of-band debugger">
+      <div class="side-header">
+        <h2>Out-of-Band Debugger</h2>
+      </div>
+      <div class="side-content">
+        <div class="debug-controls">
+          <select id="debugLevel" class="toolbar-select" aria-label="Debug level">
+            <option value="trace">Trace</option>
+            <option value="debug" selected>Debug</option>
+            <option value="info">Info</option>
+            <option value="warn">Warn</option>
+            <option value="error">Error</option>
+            <option value="off">Off</option>
+          </select>
+          <button id="snapshotButton" class="small-button" type="button">Capture Snapshot</button>
+          <button id="exportDebugButton" class="small-button" type="button">Export Debug JSON</button>
+          <button id="clearDebugButton" class="small-button" type="button">Clear Debug Buffer</button>
+        </div>
+        <div class="debug-grid">
+          <section class="debug-card">
+            <h3>Metrics</h3>
+            <div id="debugMetrics" class="debug-body"></div>
+          </section>
+          <section class="debug-card">
+            <h3>Tokenizer Categories</h3>
+            <div id="debugCategories" class="debug-body"></div>
+          </section>
+          <section class="debug-card">
+            <h3>Event Log</h3>
+            <div id="debugLog" class="debug-body"></div>
+          </section>
+        </div>
+      </div>
+    </aside>
+
+    <aside id="settingsPane" class="side-pane" aria-label="Settings pane">
+      <div class="side-header">
+        <h2>Settings</h2>
+      </div>
+      <div class="side-content">
+        <section class="settings-card">
+          <h3>Autocomplete Command Context</h3>
+          <div class="settings-body">
+            <p class="settings-note">Contexts are loaded from <code>js/config/builtin-commands.json</code>. Switches are generated from whatever command sets the JSON provides. Any combination, including none, may be active.</p>
+            <div class="setting-row">
+              <label id="commandContextSwitchesLabel" for="commandContextSwitches">Autocomplete command sets</label>
+              <div id="commandContextSwitches" class="context-switches" role="group" aria-labelledby="commandContextSwitchesLabel" tabindex="0"></div>
+            </div>
+            <div id="commandContextSummary" class="context-summary">No command context loaded.</div>
+          </div>
+        </section>
+        <section class="settings-card">
+          <h3>Runtime Context Override</h3>
+          <div class="settings-body">
+            <p class="settings-note">The list below shows the currently combined command set. Editing it and applying creates a separate runtime autocomplete context for this browser session. Entries are validated as bare command names only.</p>
+            <div class="setting-row">
+              <label for="seedListInput">One built-in command name per line</label>
+              <textarea id="seedListInput"></textarea>
+            </div>
+            <button id="applySeedListButton" class="small-button" type="button">Apply As Runtime Context</button>
+          </div>
+        </section>
+        <section class="settings-card">
+          <h3>Tokenizer Options</h3>
+          <div class="settings-body">
+            <div class="setting-row">
+              <label for="minimumWordLength">Minimum content word length</label>
+              <input id="minimumWordLength" type="number" min="1" max="64" value="2" />
+            </div>
+            <div class="setting-row">
+              <label for="maximumSuggestions">Maximum autocomplete suggestions</label>
+              <input id="maximumSuggestions" type="number" min="3" max="50" value="16" />
+            </div>
+            <button id="applyTokenizerSettingsButton" class="small-button" type="button">Apply Tokenizer Settings</button>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+
+    <aside id="serverPane" class="side-pane" aria-label="Server control page">
+      <div class="side-header">
+        <h2>Server Control</h2>
+      </div>
+      <div class="side-content">
+        <section class="settings-card server-control-card">
+          <h3>Server Status</h3>
+          <div class="settings-body server-control-body">
+            <p class="settings-note">This page talks to the local Python launcher through JSON POST messages. It works when the project is started with <code>python tools/start_local_server.py</code>. If served by a generic static server, the API will report unavailable.</p>
+            <div class="server-status-grid">
+              <div class="server-status-item">
+                <span class="server-status-label">Connection</span>
+                <span id="serverConnectionState" class="server-status-value">Unknown</span>
+              </div>
+              <div class="server-status-item">
+                <span class="server-status-label">URL</span>
+                <span id="serverUrlValue" class="server-status-value">Unknown</span>
+              </div>
+              <div class="server-status-item">
+                <span class="server-status-label">Root</span>
+                <span id="serverRootValue" class="server-status-value">Unknown</span>
+              </div>
+              <div class="server-status-item">
+                <span class="server-status-label">Control API</span>
+                <span id="serverControlApiValue" class="server-status-value">Unknown</span>
+              </div>
+              <div class="server-status-item">
+                <span class="server-status-label">Requests</span>
+                <span id="serverRequestCountValue" class="server-status-value">Unknown</span>
+              </div>
+              <div class="server-status-item">
+                <span class="server-status-label">Uptime</span>
+                <span id="serverUptimeValue" class="server-status-value">Unknown</span>
+              </div>
+            </div>
+            <div class="server-control-actions">
+              <button id="serverRefreshButton" class="small-button" type="button">Refresh Status</button>
+              <button id="serverOpenButton" class="small-button" type="button">Open Viewer</button>
+              <button id="serverCopyUrlButton" class="small-button" type="button">Copy URL</button>
+              <button id="serverStopButton" class="small-button danger-button" type="button">Stop Server</button>
+            </div>
+            <div id="serverControlMessage" class="context-summary">No server status requested yet.</div>
+          </div>
+        </section>
+
+        <section class="settings-card server-control-card">
+          <h3>JSON Command Surface</h3>
+          <div class="settings-body server-control-body">
+            <p class="settings-note">Send explicit JSON to the server control endpoint. Supported commands are <code>status</code>, <code>open</code>, <code>shutdown</code>, and <code>echo</code>.</p>
+            <div class="server-json-grid">
+              <div class="setting-row">
+                <label for="serverJsonRequest">JSON request</label>
+                <textarea id="serverJsonRequest" spellcheck="false">{
+  "command": "status"
+}</textarea>
+              </div>
+              <div class="setting-row">
+                <label for="serverJsonResponse">JSON response</label>
+                <textarea id="serverJsonResponse" spellcheck="false" readonly></textarea>
+              </div>
+            </div>
+            <div class="server-control-actions">
+              <button id="serverSendJsonButton" class="small-button" type="button">Send JSON</button>
+              <button id="serverLoadStatusJsonButton" class="small-button" type="button">Load Status Command</button>
+              <button id="serverLoadOpenJsonButton" class="small-button" type="button">Load Open Command</button>
+              <button id="serverLoadShutdownJsonButton" class="small-button danger-button" type="button">Load Shutdown Command</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="status-bar" aria-label="Status bar">
+    <div id="statusMessage">Ready.</div>
+    <div id="wordCount" class="status-pill">Words: 0</div>
+    <div id="objectCount" class="status-pill">Objects: 0</div>
+    <div id="debugState" class="status-pill">Debug: debug</div>
+  </footer>
+
+  <div id="autocompletePopup" class="autocomplete-popup" role="listbox" aria-label="Autocomplete suggestions"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
