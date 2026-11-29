@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scaffold Walker — v0.8</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#17191d;--panel:#1e2025;--field:#25282e;--field2:#30343b;--text:#e8eaf0;
+  --muted:#a0a7b2;--line:#353a43;--focus:#9bb8ec;--focus-bg:#29384d;--danger:#f08a8a;
+  --chrome:#22252b;--code:#1a1c21;--guide:#3b414b;--subtle:#292d34;
+  --font:system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"Cascadia Code",Consolas,"Liberation Mono",monospace;
+}
+@media(prefers-color-scheme:light){:root{
+  --bg:#f2f4f7;--panel:#fff;--field:#fff;--field2:#edf0f4;--text:#262b35;
+  --muted:#667180;--line:#dce1e8;--focus:#426dab;--focus-bg:#e8effb;--danger:#b64949;
+  --chrome:#f8f9fb;--code:#fcfcfd;--guide:#d9dfe8;--subtle:#f0f3f7;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 var(--font)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer} button:disabled{cursor:default;opacity:.5}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.app{height:100dvh;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px 18px 10px;max-width:1900px;margin:auto}
+.app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:1px 0 3px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:32px;height:32px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;color:var(--focus)}
+.brand-mark svg{width:19px;height:19px}
+.brand h1{font-size:16px;font-weight:650;letter-spacing:-.025em;line-height:1.2;margin:0}
+.brand p{margin:2px 0 0;font-size:11px;color:var(--muted)}
+.version{font:11px var(--mono);color:var(--muted)}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 7px;background:var(--panel);border:1px solid var(--line);border-radius:9px;flex:0 0 auto}
+.topbar .spacer{height:22px;width:1px;background:var(--line);margin:0 5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:28px;padding:4px 9px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--text);white-space:nowrap;line-height:1.2;user-select:none}
+.btn:hover{background:var(--field2);border-color:var(--line)}
+.btn svg{width:15px;height:15px;flex:none;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.btn.danger{color:var(--danger)}
+.auto-names{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;padding:4px 6px;margin-left:auto;font-size:12px;color:var(--muted);user-select:none}
+.auto-names input{appearance:none;width:28px;height:16px;border-radius:12px;background:var(--line);position:relative;margin:0;border:1px solid var(--line);cursor:pointer;flex:none}
+.auto-names input::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--muted)}
+.auto-names input:checked{background:var(--focus);border-color:var(--focus)}
+.auto-names input:checked::after{left:14px;background:var(--panel)}
+.auto-names:has(input:checked){color:var(--text)}
+.workspace{flex:1;min-height:240px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tree-shell,.markdown-shell{min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:9px;background:var(--panel);overflow:hidden}
+.pane-head,.markdown-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--chrome);flex-wrap:wrap}
+.pane-head strong,.markdown-head strong{font-weight:650;letter-spacing:-.01em;font-size:13px}
+.pane-head .hint,.markdown-head .hint{margin-left:6px;font-size:11px;font-weight:400}
+.path{border-bottom:1px solid var(--line);padding:6px 13px;color:var(--muted);font:11px/1.5 var(--mono);white-space:nowrap;overflow:auto;min-height:30px;flex:none}
+.tree{flex:1;min-height:0;overflow:auto;padding:12px 12px 24px;outline:none;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.tree ul{list-style:none;margin:0;padding-left:22px;position:relative;width:max-content;min-width:100%}
+.tree>.root{padding-left:0}
+.tree ul.nested:before{content:"";position:absolute;left:9px;top:0;bottom:14px;border-left:1px solid var(--guide)}
+.node{position:relative;margin:2px 0}
+.node.child:before{content:"";position:absolute;left:-13px;top:14px;width:13px;border-top:1px solid var(--guide)}
+.row{display:flex;align-items:center;gap:4px;width:max-content;max-width:none;min-height:28px;padding:0 12px 0 0;border-radius:5px}
+.row:hover{background:var(--subtle)}
+.twisty{width:20px;height:26px;flex:0 0 20px;padding:0;border:0;background:transparent;color:var(--muted);border-radius:4px;font-size:15px;line-height:1}
+.twisty:hover{color:var(--text);background:var(--field2)}
+.selection-dot{display:inline-grid;place-items:center;flex:0 0 12px;width:12px;height:24px;border:0;padding:0;background:transparent;color:var(--muted);border-radius:3px}
+.selection-dot::after{content:"";width:6px;height:6px;border:1px solid currentColor;border-radius:50%}
+.row.is-selected>.selection-dot{color:var(--focus)}
+.row.is-selected>.selection-dot::after{background:currentColor}
+.field,.edit{height:28px;min-width:110px;max-width:clamp(180px,36vw,600px);border:1px solid transparent;border-radius:5px;padding:4px 7px;font-size:13px;line-height:18px;text-align:left;flex-shrink:0}
+.field{height:auto;min-height:28px;background:transparent;cursor:text;white-space:normal;overflow-wrap:anywhere}
+.field:hover{border-color:var(--line)}
+.field.selected{background:var(--focus-bg);border-color:var(--focus);color:var(--text)}
+.field:focus-visible{outline:1px solid var(--focus);outline-offset:1px}
+.edit{width:clamp(160px,24vw,420px);background:var(--field);border-color:var(--focus);outline:1px solid var(--focus);outline-offset:0}
+.badge{font:10px var(--mono);color:var(--muted);padding:1px 4px;min-width:13px;text-align:center;flex:none}
+.node-actions{display:inline-flex;visibility:hidden;gap:2px;align-items:center;flex:none}
+@media(hover:hover){.row:hover>.node-actions{visibility:visible}}
+@media(hover:none){.row:focus-within>.node-actions{visibility:visible}}
+.node-action{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:24px;padding:2px 5px;white-space:nowrap;font-size:10px;line-height:1;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--muted)}
+.node-action:hover,.node-action:focus-visible{background:var(--field2);border-color:var(--line);color:var(--text)}
+.node-action svg{width:12px;height:12px;flex:0 0 12px;pointer-events:none}
+.node-action[data-kind="delete"]{color:var(--danger)}
+.node-action[data-kind="delete"]:hover{border-color:var(--danger)}
+.statusbar,.markdown-footer{border-top:1px solid var(--line);display:flex;gap:12px;flex-wrap:wrap;padding:7px 12px;color:var(--muted);background:var(--chrome);font-size:11px;min-height:30px;flex:none}
+#mode{color:var(--focus)}
+#status{overflow-wrap:anywhere}
+.markdown-tools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.markdown-tools .btn,.markdown-tools select{min-height:26px;font-size:11px}
+.markdown-tools select{border:1px solid var(--line);border-radius:5px;background:var(--field);padding:3px 5px}
+#markdown{flex:1;min-height:0;width:100%;resize:none;border:0;border-radius:0;outline:none;background:var(--code);padding:15px 16px;font:13px/1.65 var(--mono);white-space:pre;overflow:auto;tab-size:4;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#markdown:focus-visible{outline:1px solid var(--focus);outline-offset:-2px}
+.bottom{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:0 0 auto;flex-wrap:wrap}
+.meta{display:flex;gap:5px 14px;flex-wrap:wrap;color:var(--muted);font-size:11px;padding:4px 0}
+.meta kbd{font:10px var(--mono);padding:1px 3px;border:1px solid var(--line);border-radius:3px;color:var(--text);background:var(--panel)}
+details{border:1px solid var(--line);border-radius:7px;background:var(--panel);flex:none}
+summary{cursor:pointer;padding:5px 10px;color:var(--muted);font-size:12px;font-weight:550}
+details[open]{max-height:35vh;overflow:auto;width:100%}
+.data{padding:0 10px 10px}
+textarea{width:100%;min-height:130px;resize:vertical;border:1px solid var(--line);background:var(--field);color:var(--text);border-radius:6px;padding:8px;font-family:var(--mono);font-size:12px}
+.data-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.data-actions .btn{border-color:var(--line)}
+.hint{font-size:11px;color:var(--muted)}
+@media(max-width:760px){.app{height:auto;min-height:100dvh;padding:10px;gap:8px}.workspace{grid-template-columns:1fr;grid-template-rows:minmax(290px,54vh) minmax(240px,40vh);gap:8px}.auto-names{margin-left:0}.field,.edit{max-width:65vw}.edit{width:45vw}details[open]{max-height:none}.markdown-head{gap:5px}.meta{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="app-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="5" rx="1"/><path d="M6.5 8v11h5m-5-6h5"/><rect x="11.5" y="10.5" width="9" height="5" rx="1"/><rect x="11.5" y="17" width="9" height="4" rx="1"/></svg></span><div><h1>Scaffold Walker</h1><p>Hierarchy editor</p></div></div>
+    <span class="version">v0.8</span>
+  </header>
+  <div class="topbar" role="toolbar" aria-label="Scaffold tools">
+    <button class="btn" data-action="move-up" title="Move up · Alt+↑" aria-label="Move up · Alt+↑"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+    <button class="btn" data-action="move-down" title="Move down · Alt+↓" aria-label="Move down · Alt+↓"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>
+    <button class="btn" data-action="outdent" title="Outdent · Ctrl+←" aria-label="Outdent · Ctrl+←"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5H9m11 7h-8m8 7H9M8 8l-4 4 4 4"/></svg></button>
+    <button class="btn" data-action="indent" title="Indent · Ctrl+→" aria-label="Indent · Ctrl+→"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5H9m11 7h-8m8 7H9m-5-11 4 4-4 4"/></svg></button>
+    <span class="spacer"></span>
+    <button class="btn" data-action="undo" title="Undo · Ctrl+Z" aria-label="Undo · Ctrl+Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10"/></svg>Undo</button>
+    <button class="btn" data-action="redo" title="Redo · Ctrl+Y" aria-label="Redo · Ctrl+Y"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10"/></svg>Redo</button>
+    <span class="spacer"></span>
+    <button class="btn" data-action="expand-all" title="Expand all" aria-label="Expand all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 7 6 5 6-5M6 13l6 5 6-5"/></svg>Expand</button>
+    <button class="btn" data-action="collapse-all" title="Collapse all" aria-label="Collapse all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 11 6-5 6 5m-12 6 6-5 6 5"/></svg>Collapse</button>
+    <span class="spacer"></span>
+    <label class="auto-names" title="Create sequentially named nodes without entering edit mode"><input id="auto-names" type="checkbox"> Auto-name</label>
+  </div>
+
+  <main class="workspace">
+  <section class="tree-shell" aria-label="Scaffold editor">
+    <div class="pane-head"><strong>Scaffold <span class="hint">Tree editor</span></strong><span class="hint">Double-click to edit</span></div>
+    <div id="path" class="path">ROOT</div>
+    <div id="tree" class="tree" tabindex="0" aria-label="Scaffold tree"></div>
+    <div class="statusbar">
+      <span id="count">1 node</span>
+      <span id="mode">Navigation</span>
+      <span id="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="markdown-shell" aria-label="Markdown output">
+    <div class="markdown-head">
+      <strong>Markdown <span class="hint">.md</span></strong>
+      <div class="markdown-tools">
+        <select id="md-format" aria-label="Markdown format"><option value="list">Nested list</option><option value="tree">Text tree</option></select>
+        <button class="btn" data-action="copy-md" title="Copy Markdown" aria-label="Copy Markdown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8zM16 8V4H4v12h4"/></svg>Copy</button>
+        <button class="btn" data-action="download-md" title="Save Markdown" aria-label="Save Markdown"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Save .md</button>
+      </div>
+    </div>
+    <textarea id="markdown" readonly spellcheck="false" wrap="off" aria-label="Live Markdown source"></textarea>
+    <div class="markdown-footer" id="md-status" aria-live="polite">Live output · complete scaffold</div>
+  </section>
+  </main>
+
+  <div class="bottom">
+    <div class="meta"><span><kbd>↑</kbd> <kbd>↓</kbd> Walk</span><span><kbd>←</kbd> <kbd>→</kbd> Fold / expand</span><span><kbd>Enter</kbd> Edit</span><span><kbd>Ins</kbd> Child</span><span><kbd>Shift</kbd> + <kbd>Ins</kbd> Sibling</span><span><kbd>Ctrl</kbd> + <kbd>S</kbd> Save</span></div>
+  <details>
+    <summary>Data &amp; files</summary>
+    <div class="data">
+      <textarea id="json" spellcheck="false" aria-label="Scaffold JSON"></textarea>
+      <div class="data-actions">
+        <button class="btn" data-action="json-to-box">Current → box</button>
+        <button class="btn" data-action="box-to-tree">Box → tree</button>
+        <button class="btn" data-action="download-json">Download JSON</button>
+        <button class="btn" data-action="download-text">Download text tree</button>
+        <label class="btn">
+          Import JSON
+          <input id="file" type="file" accept=".json,application/json" hidden>
+        </label>
+        <button class="btn" data-action="new">New</button>
+      </div>
+      <div class="hint" style="margin-top:7px">Autosaves locally in this browser.</div>
+    </div>
+  </details>
+  </div>
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "scaffold-walker-slim-v1";
+  const treeEl = document.getElementById("tree");
+  const pathEl = document.getElementById("path");
+  const countEl = document.getElementById("count");
+  const modeEl = document.getElementById("mode");
+  const statusEl = document.getElementById("status");
+  const jsonEl = document.getElementById("json");
+  const fileEl = document.getElementById("file");
+  const autoNames = document.getElementById("auto-names");
+  const PREF_KEY = STORAGE_KEY + "-auto-name";
+  let nextName = 1n;
+  try { autoNames.checked = localStorage.getItem(PREF_KEY) === "true"; } catch {}
+  autoNames.addEventListener("change", () => {
+    try { localStorage.setItem(PREF_KEY, String(autoNames.checked)); } catch {}
+    status(autoNames.checked ? "Automatic node naming enabled" : "Inline naming enabled");
+  });
+
+  const mdEl = document.getElementById("markdown");
+  const mdFormat = document.getElementById("md-format");
+  const mdStatus = document.getElementById("md-status");
+
+  let seq = 1;
+  const newId = () => `node-${Date.now().toString(36)}-${seq++}`;
+
+  const makeNode = (text="New Node", children=[]) => ({
+    id:newId(), text, expanded:true, children
+  });
+
+  let root = makeNode("ROOT");
+  let selectedId = root.id;
+  let editingId = null;
+  let undoStack = [];
+  let redoStack = [];
+
+  const clone = v => JSON.parse(JSON.stringify(v));
+
+  function status(msg=""){ statusEl.textContent = msg; }
+
+  // Keep numbering independent of node IDs and never reuse a number within
+  // the active session. Imported and manually named nodes also reserve numbers.
+  function nextAutomaticLabel(){
+    const pending=[root];
+    while(pending.length){
+      const node=pending.pop();
+      const match=/^node-([1-9][0-9]*)$/.exec(node.text);
+      if(match){
+        const n=BigInt(match[1]);
+        if(n>=nextName) nextName=n+1n;
+      }
+      for(const child of node.children) pending.push(child);
+    }
+    const name=`node-${nextName}`;
+    nextName+=1n;
+    return name;
+  }
+
+  function commitPendingEdit(){
+    if(editingId) finishEdit(true,false);
+  }
+
+  function selectNewNode(node){
+    selectedId=node.id;
+    editingId=autoNames.checked ? null : node.id;
+    render();
+    if(editingId){
+      const input=treeEl.querySelector(".edit");
+      if(input){input.focus();input.select();}
+    }else focusSelected();
+  }
+
+  function saveLocal(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(root)); }catch{}
+  }
+
+  function loadLocal(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      const obj = JSON.parse(raw);
+      normalize(obj);
+      root = obj;
+      selectedId = root.id;
+    }catch{}
+  }
+
+  function snapshot(){
+    undoStack.push(clone(root));
+    if(undoStack.length > 100) undoStack.shift();
+    redoStack = [];
+  }
+
+  function findNode(id,node=root){
+    if(node.id===id) return node;
+    for(const child of node.children){
+      const found = findNode(id,child);
+      if(found) return found;
+    }
+    return null;
+  }
+
+  function findParent(id,node=root){
+    for(const child of node.children){
+      if(child.id===id) return node;
+      const found = findParent(id,child);
+      if(found) return found;
+    }
+    return null;
+  }
+
+  function visible(node=root,parent=null,depth=0,out=[]){
+    out.push({node,parent,depth});
+    if(node.expanded){
+      for(const child of node.children) visible(child,node,depth+1,out);
+    }
+    return out;
+  }
+
+  function countNodes(node=root){
+    let n=1;
+    for(const child of node.children) n+=countNodes(child);
+    return n;
+  }
+
+  function pathTo(id){
+    const path=[];
+    function walk(node){
+      path.push(node);
+      if(node.id===id) return true;
+      for(const child of node.children) if(walk(child)) return true;
+      path.pop();
+      return false;
+    }
+    walk(root);
+    return path;
+  }
+
+  function normalize(node){
+    if(!node || typeof node!=="object") throw new Error("Invalid scaffold root.");
+    if(typeof node.id!=="string" || !node.id) node.id=newId();
+    if(typeof node.text!=="string") node.text="Unnamed";
+    if(typeof node.expanded!=="boolean") node.expanded=true;
+    if(!Array.isArray(node.children)) node.children=[];
+    for(const child of node.children) normalize(child);
+  }
+
+  function focusSelected(){
+    const el=treeEl.querySelector(`[data-node-id="${CSS.escape(selectedId)}"] .field`);
+    if(el) el.focus();
+  }
+
+  function selectNode(id, focus=true){
+    if(!findNode(id)) return;
+    if(editingId && editingId!==id) finishEdit(true,false);
+    if(selectedId!==id){
+      selectedId=id;
+      for(const oldRow of treeEl.querySelectorAll(".row.is-selected")){
+        oldRow.classList.remove("is-selected");
+        oldRow.querySelector(".field")?.classList.remove("selected");
+        oldRow.querySelector(".selection-dot")?.setAttribute("aria-pressed","false");
+      }
+      const row=treeEl.querySelector(`[data-node-id="${CSS.escape(id)}"] > .row`);
+      if(row){
+        row.classList.add("is-selected");
+        row.querySelector(".field")?.classList.add("selected");
+        row.querySelector(".selection-dot")?.setAttribute("aria-pressed","true");
+      }
+      updateStatus();
+    }
+    if(focus) focusSelected();
+  }
+
+  function beginEdit(id,typed=null){
+    if(!findNode(id)) return;
+    selectedId=id;
+    editingId=id;
+    render();
+    const input=treeEl.querySelector(`[data-node-id="${CSS.escape(id)}"] .edit`);
+    if(!input) return;
+    if(typed!==null){
+      input.value=typed;
+      input.setSelectionRange(input.value.length,input.value.length);
+    }else{
+      input.select();
+    }
+    input.focus();
+    updateMarkdown();
+  }
+
+  function finishEdit(commit=true,focus=true){
+    if(!editingId) return;
+    const id=editingId;
+    const node=findNode(id);
+    const input=treeEl.querySelector(`[data-node-id="${CSS.escape(id)}"] .edit`);
+    if(commit && node && input){
+      const next=input.value.trim() || "Unnamed";
+      if(next!==node.text){
+        snapshot();
+        node.text=next;
+      }
+    }
+    editingId=null;
+    if(input && node){
+      // Preserve the pointer or keyboard target while committing on blur.
+      const dot=input.parentElement.querySelector(".selection-dot");
+      if(dot) dot.setAttribute("aria-label",`Select ${node.text}`);
+      input.replaceWith(makeField(node));
+      updateStatus();
+      updateMarkdown();
+      saveLocal();
+    }else render();
+    if(focus) focusSelected();
+  }
+
+  function makeField(node){
+    const field=document.createElement("button");
+    field.type="button";
+    field.className=`field ${selectedId===node.id?"selected":""}`;
+    field.textContent=node.text;
+    field.addEventListener("focus",()=>selectNode(node.id,false));
+    field.addEventListener("click",()=>selectNode(node.id));
+    field.addEventListener("dblclick",()=>beginEdit(node.id));
+    field.addEventListener("keydown",handleKey);
+    return field;
+  }
+
+  function makeActions(node){
+    const group=document.createElement("span");
+    group.className="node-actions";
+    const actions={
+      child:{label:"Child",title:"Add child — one level deeper (Insert)",icon:'<path d="M11 5v12M5 11h12"/>'},
+      sibling:{label:"Sibling",title:"Add sibling — same level (Shift+Insert)",icon:'<path d="M11 5v12M5 11h12"/>'},
+      delete:{label:"Delete",title:"Delete selected node and its descendants (Delete)",icon:'<path d="M4 6h14M8 6V3h6v3M6 6l1 13h8l1-13M9 9v7M13 9v7"/>'}
+    };
+    for(const kind of node===root?["child"]:["child","sibling","delete"]){
+      const action=actions[kind];
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="node-action";
+      button.dataset.kind=kind;
+      button.title=action.title;
+      button.setAttribute("aria-label",`${action.title}: ${node.text}`);
+      button.innerHTML=`<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${action.icon}</svg><span>${action.label}</span>`;
+      // A pointer press must not blur the editor before the click: replacing
+      // the input on blur moves the action buttons and can swallow that click.
+      button.addEventListener("pointerdown",event=>{
+        if(editingId && event.isPrimary && event.button===0) event.preventDefault();
+      });
+      button.addEventListener("mousedown",event=>{
+        if(editingId && event.button===0) event.preventDefault();
+      });
+      button.addEventListener("click",()=>{
+        commitPendingEdit();
+        selectNode(node.id,false);
+        if(kind==="child") addChild();
+        else if(kind==="sibling") addSibling();
+        else deleteSelected();
+      });
+      group.appendChild(button);
+    }
+    return group;
+  }
+
+  function renderNode(node,isRoot=false){
+    const li=document.createElement("li");
+    li.className=`node ${isRoot?"root":"child"}`;
+    li.dataset.nodeId=node.id;
+
+    const row=document.createElement("div");
+    row.className=`row${selectedId===node.id?" is-selected":""}`;
+
+    const twist=document.createElement("button");
+    twist.type="button";
+    twist.className="twisty";
+    twist.textContent=node.children.length?(node.expanded?"▾":"▸"):"·";
+    twist.setAttribute("aria-label",node.children.length?(node.expanded?"Collapse":"Expand"):"Leaf");
+    twist.addEventListener("click",()=>{
+      if(editingId) finishEdit(true,false);
+      selectedId=node.id;
+      if(node.children.length) node.expanded=!node.expanded;
+      render(); focusSelected();
+    });
+    row.appendChild(twist);
+
+    const dot=document.createElement("button");
+    dot.type="button";
+    dot.className="selection-dot";
+    dot.title="Select node";
+    dot.setAttribute("aria-label",`Select ${node.text}`);
+    dot.setAttribute("aria-pressed",String(selectedId===node.id));
+    dot.addEventListener("click",()=>selectNode(node.id));
+    row.appendChild(dot);
+
+    if(editingId===node.id){
+      const input=document.createElement("input");
+      input.className="edit";
+      input.value=node.text;
+      input.addEventListener("input", updateMarkdown);
+      input.addEventListener("keydown",e=>{
+        if(e.isComposing) return;
+        if(e.key==="Insert"){
+          e.preventDefault();
+          if(e.shiftKey) addSibling(); else addChild();
+        }
+        else if(e.key==="Enter"){e.preventDefault();finishEdit(true);}
+        else if(e.key==="Escape"){e.preventDefault();finishEdit(false);}
+      });
+      input.addEventListener("blur",()=>{ if(editingId===node.id) finishEdit(true,false); });
+      row.appendChild(input);
+    }else{
+      row.appendChild(makeField(node));
+    }
+
+    if(node.children.length){
+      const badge=document.createElement("span");
+      badge.className="badge";
+      badge.textContent=node.children.length;
+      row.appendChild(badge);
+    }
+
+    row.appendChild(makeActions(node));
+    li.appendChild(row);
+
+    if(node.expanded && node.children.length){
+      const ul=document.createElement("ul");
+      ul.className="nested";
+      for(const child of node.children) ul.appendChild(renderNode(child,false));
+      li.appendChild(ul);
+    }
+    return li;
+  }
+
+  function render(){
+    treeEl.innerHTML="";
+    const ul=document.createElement("ul");
+    ul.className="root";
+    ul.appendChild(renderNode(root,true));
+    treeEl.appendChild(ul);
+    updateStatus();
+    updateMarkdown();
+    saveLocal();
+  }
+
+  function updateStatus(){
+    const p=pathTo(selectedId);
+    pathEl.textContent=(p.length?p:[root]).map(n=>n.text).join(" / ");
+    const total=countNodes();
+    countEl.textContent=`${total} node${total===1?"":"s"} · ${visible().length} visible`;
+    modeEl.textContent=editingId?"Editing":"Navigation";
+  }
+
+  function moveSelection(delta){
+    const list=visible();
+    let i=list.findIndex(x=>x.node.id===selectedId);
+    if(i<0) i=0;
+    i=Math.max(0,Math.min(list.length-1,i+delta));
+    selectNode(list[i].node.id);
+  }
+
+  function goLeft(){
+    const node=findNode(selectedId);
+    if(!node) return;
+    if(node.children.length && node.expanded){
+      node.expanded=false; render(); focusSelected();
+    }else{
+      const parent=findParent(node.id);
+      if(parent) selectNode(parent.id);
+    }
+  }
+
+  function goRight(){
+    const node=findNode(selectedId);
+    if(!node || !node.children.length) return;
+    if(!node.expanded){
+      node.expanded=true; render(); focusSelected();
+    }else selectNode(node.children[0].id);
+  }
+
+  function addChild(){
+    commitPendingEdit();
+    const parent=findNode(selectedId);
+    if(!parent) return;
+    snapshot();
+    const child=makeNode(autoNames.checked ? nextAutomaticLabel() : "New Node");
+    parent.children.push(child);
+    parent.expanded=true;
+    selectNewNode(child);
+  }
+
+  function addSibling(){
+    commitPendingEdit();
+    if(selectedId===root.id){status("Root cannot have a sibling.");focusSelected();return;}
+    const parent=findParent(selectedId);
+    if(!parent) return;
+    snapshot();
+    const i=parent.children.findIndex(n=>n.id===selectedId);
+    const sib=makeNode(autoNames.checked ? nextAutomaticLabel() : "New Node");
+    parent.children.splice(i+1,0,sib);
+    selectNewNode(sib);
+  }
+
+  function deleteSelected(){
+    commitPendingEdit();
+    if(selectedId===root.id){status("Root cannot be deleted.");return;}
+    const node=findNode(selectedId), parent=findParent(selectedId);
+    if(!node || !parent) return;
+    if(!confirm(`Delete "${node.text}"${node.children.length?" and its children":""}?`)){focusSelected();return;}
+    snapshot();
+    parent.children=parent.children.filter(n=>n.id!==selectedId);
+    selectedId=parent.id;
+    editingId=null;
+    render(); focusSelected();
+  }
+
+  function reorder(delta){
+    const parent=findParent(selectedId);
+    if(!parent) return;
+    const i=parent.children.findIndex(n=>n.id===selectedId);
+    const j=i+delta;
+    if(i<0 || j<0 || j>=parent.children.length) return;
+    snapshot();
+    [parent.children[i],parent.children[j]]=[parent.children[j],parent.children[i]];
+    render(); focusSelected();
+  }
+
+  function indent(){
+    const parent=findParent(selectedId);
+    if(!parent) return;
+    const i=parent.children.findIndex(n=>n.id===selectedId);
+    if(i<=0) return;
+    snapshot();
+    const node=parent.children.splice(i,1)[0];
+    const newParent=parent.children[i-1];
+    newParent.children.push(node);
+    newParent.expanded=true;
+    render(); focusSelected();
+  }
+
+  function outdent(){
+    if(selectedId===root.id) return;
+    const parent=findParent(selectedId);
+    if(!parent || parent.id===root.id) return;
+    const grand=findParent(parent.id);
+    if(!grand) return;
+    snapshot();
+    const i=parent.children.findIndex(n=>n.id===selectedId);
+    const node=parent.children.splice(i,1)[0];
+    const pi=grand.children.findIndex(n=>n.id===parent.id);
+    grand.children.splice(pi+1,0,node);
+    render(); focusSelected();
+  }
+
+  function setExpanded(node,value){
+    node.expanded=value;
+    for(const child of node.children) setExpanded(child,value);
+  }
+
+  function undo(){
+    if(!undoStack.length) return;
+    redoStack.push(clone(root));
+    root=undoStack.pop();
+    selectedId=root.id;
+    editingId=null;
+    render(); focusSelected(); status("Undo");
+  }
+
+  function redo(){
+    if(!redoStack.length) return;
+    undoStack.push(clone(root));
+    root=redoStack.pop();
+    selectedId=root.id;
+    editingId=null;
+    render(); focusSelected(); status("Redo");
+  }
+
+  function treeText(label=node=>node.text){
+    const lines=[label(root)];
+    function walk(node,prefix=""){
+      node.children.forEach((child,i)=>{
+        const last=i===node.children.length-1;
+        lines.push(prefix+(last?"└── ":"├── ")+label(child));
+        walk(child,prefix+(last?"    ":"│   "));
+      });
+    }
+    walk(root);
+    return lines.join("\n");
+  }
+
+  function markdownText(){
+    const draft = editingId ? treeEl.querySelector(".edit") : null;
+    const label = node => draft && node.id===editingId ? (draft.value.trim() || "Unnamed") : node.text;
+    const singleLine = node => label(node).replace(/\r\n|\r|\n/g, " ");
+    if(mdFormat.value==="tree"){
+      const tree = treeText(singleLine);
+      // Choose a fence longer than any backtick sequence in the labels.
+      const runs = tree.match(/`+/g) || [];
+      const fence = "`".repeat(Math.max(3, ...runs.map(run=>run.length+1)));
+      return fence+"text\n"+tree+"\n"+fence+"\n";
+    }
+    const escape = node => singleLine(node).replace(/[\\`*_{}\[\]()<>#+!|~&]/g, "\\$&");
+    const lines=["# "+escape(root), ""];
+    function walk(node,depth){
+      for(const child of node.children){
+        lines.push("    ".repeat(depth)+"- "+escape(child));
+        walk(child,depth+1);
+      }
+    }
+    walk(root,0);
+    return lines.join("\n")+"\n";
+  }
+
+  function updateMarkdown(){
+    const output=markdownText();
+    if(mdEl.value!==output){
+      const top=mdEl.scrollTop,left=mdEl.scrollLeft;
+      mdEl.value=output;
+      mdEl.scrollTop=top; mdEl.scrollLeft=left;
+    }
+    mdStatus.textContent="Live output · complete scaffold";
+  }
+
+  async function copyMarkdown(){
+    const output=mdEl.value;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(output);
+        mdStatus.textContent="Copied Markdown";
+        return;
+      }
+    }catch{}
+    mdEl.focus(); mdEl.select();
+    try{
+      if(document.execCommand("copy")){mdStatus.textContent="Copied Markdown";return;}
+    }catch{}
+    mdStatus.textContent="Selected · press Ctrl+C to copy";
+  }
+  mdFormat.addEventListener("change",updateMarkdown);
+
+  function download(name,content,type){
+    const blob=new Blob([content],{type});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleKey(e){
+    if(editingId || e.isComposing) return;
+
+    if(e.ctrlKey && e.key.toLowerCase()==="s"){
+      e.preventDefault();
+      download("scaffold.json",JSON.stringify(root,null,2),"application/json");
+      status("Saved");
+      return;
+    }
+    if(e.altKey && e.key==="ArrowUp"){e.preventDefault();reorder(-1);return;}
+    if(e.altKey && e.key==="ArrowDown"){e.preventDefault();reorder(1);return;}
+    if(e.ctrlKey && e.key==="ArrowLeft"){e.preventDefault();outdent();return;}
+    if(e.ctrlKey && e.key==="ArrowRight"){e.preventDefault();indent();return;}
+    if(e.ctrlKey && !e.shiftKey && e.key.toLowerCase()==="z"){e.preventDefault();undo();return;}
+    if((e.ctrlKey && e.key.toLowerCase()==="y") || (e.ctrlKey && e.shiftKey && e.key.toLowerCase()==="z")){
+      e.preventDefault();redo();return;
+    }
+
+    if(e.key==="ArrowUp"){e.preventDefault();moveSelection(-1);}
+    else if(e.key==="ArrowDown"){e.preventDefault();moveSelection(1);}
+    else if(e.key==="ArrowLeft"){e.preventDefault();goLeft();}
+    else if(e.key==="ArrowRight"){e.preventDefault();goRight();}
+    else if(e.key==="Enter" || e.key==="F2"){e.preventDefault();beginEdit(selectedId);}
+    else if(e.key==="Insert" && e.shiftKey){e.preventDefault();addSibling();}
+    else if(e.key==="Insert"){e.preventDefault();addChild();}
+    else if(e.key==="Delete"){e.preventDefault();deleteSelected();}
+    else if(e.key.length===1 && !e.ctrlKey && !e.altKey && !e.metaKey){
+      e.preventDefault();beginEdit(selectedId,e.key);
+    }
+  }
+
+  document.addEventListener("keydown",e=>{
+    if(e.defaultPrevented) return;
+    const active=document.activeElement;
+    const editable=active && (active.tagName==="INPUT" || active.tagName==="TEXTAREA");
+    if(editable) return;
+    if(e.ctrlKey && e.key.toLowerCase()==="s"){
+      e.preventDefault();
+      download("scaffold.json",JSON.stringify(root,null,2),"application/json");
+      status("Saved");
+    }
+  });
+
+  document.addEventListener("click",e=>{
+    const b=e.target.closest("[data-action]");
+    if(!b) return;
+    const a=b.dataset.action;
+    status("");
+
+    if(a==="copy-md") copyMarkdown();
+    else if(a==="download-md"){download("scaffold.md",markdownText(),"text/markdown;charset=utf-8");mdStatus.textContent="Markdown download requested";}
+    else if(a==="move-up") reorder(-1);
+    else if(a==="move-down") reorder(1);
+    else if(a==="indent") indent();
+    else if(a==="outdent") outdent();
+    else if(a==="undo") undo();
+    else if(a==="redo") redo();
+    else if(a==="expand-all"){setExpanded(root,true);render();focusSelected();}
+    else if(a==="collapse-all"){setExpanded(root,false);root.expanded=true;selectedId=root.id;render();focusSelected();}
+    else if(a==="json-to-box"){jsonEl.value=JSON.stringify(root,null,2);status("Exported to box");}
+    else if(a==="box-to-tree"){
+      try{
+        const loaded=JSON.parse(jsonEl.value);
+        normalize(loaded);
+        snapshot();
+        root=loaded;selectedId=root.id;editingId=null;
+        render();focusSelected();status("Loaded");
+      }catch(err){status(`JSON error: ${err.message}`);}
+    }
+    else if(a==="download-json"){download("scaffold.json",JSON.stringify(root,null,2),"application/json");status("Downloaded JSON");}
+    else if(a==="download-text"){download("scaffold.txt",treeText(),"text/plain");status("Downloaded tree");}
+    else if(a==="new"){
+      if(!confirm("Create a new scaffold?")) return;
+      snapshot();
+      root=makeNode("ROOT");selectedId=root.id;editingId=null;nextName=1n;
+      render();focusSelected();status("New scaffold");
+    }
+  });
+
+  fileEl.addEventListener("change",()=>{
+    const file=fileEl.files && fileEl.files[0];
+    if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const loaded=JSON.parse(String(reader.result));
+        normalize(loaded);
+        snapshot();
+        root=loaded;selectedId=root.id;editingId=null;
+        render();focusSelected();status(`Loaded ${file.name}`);
+      }catch(err){status(`Import failed: ${err.message}`);}
+      fileEl.value="";
+    };
+    reader.readAsText(file);
+  });
+
+  loadLocal();
+  render();
+  focusSelected();
+})();
+</script>
+</body>
+</html>
