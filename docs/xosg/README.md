@@ -5,7 +5,7 @@
 | Member | Purpose | Current evidence boundary |
 |---|---|---|
 | [Amorphous Durable AI Workspace / DWSK](../../amorphous-durable-ai-workspace/README.md) | Store transactional project records, retain a hash-chained journal, publish verified checkpoints, and recover through quorum agreement | DWSK 0.1.1 source base with merged R4 repairs; Windows source qualification; no new binary release |
-| [Naked Shell](../../Naked%20Shell/README.md) | Staged natural-language command-line universal shell identity | Identity only; implementation and execution contracts remain unstaged |
+| [Naked Shell](../../Naked%20Shell/README.md) | Natural-language shell design and [standalone interface prototypes](../../Naked%20Shell/interfaces/readme.md) | Shell implementation, integration, and execution contracts remain unstaged |
 | [Synthetic Simulations](../../Synthetic%20Simulations/README.md) | Inspect bounded control-plane roles, evidence gates, and non-launching experiments | Private prototype described through bounded documentation; one sanitized failed experiment retained as failed |
 
 ## Naked Shell and NLP Development Suite

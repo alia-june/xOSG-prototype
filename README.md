@@ -24,7 +24,7 @@ AI instrumentation and human-led research prototypes for inspectable AI-assisted
 | Project | What you will find | Architecture or design | Run or read first |
 | --- | --- | --- | --- |
 | [Universal Program Wrapper](universal-program-wrapper/README.md) | JSON operation boundary for explicitly declared programs, legacy CLI adapters and embedded native handlers | [Wrapper architecture](universal-program-wrapper/ARCHITECTURE.md) | [Read publication status and limits](universal-program-wrapper/PUBLICATION_NOTES.md) |
-| [xOSG instrumentation family](docs/xosg/README.md) | DWSK R4 source, Naked Shell identity, Synthetic Simulations documentation, and related deterministic tool instrumentation | [Family and member boundaries](docs/xosg/README.md) | [Choose a member](docs/xosg/README.md) or [set up a tooling workspace](Instrumentation/WORKSPACE_HOW_TO.md) |
+| [xOSG instrumentation family](docs/xosg/README.md) | DWSK R4 source, Naked Shell identity and standalone interface prototypes, Synthetic Simulations documentation, and related deterministic tool instrumentation | [Family and member boundaries](docs/xosg/README.md) | [Choose a member](docs/xosg/README.md) or [set up a tooling workspace](Instrumentation/WORKSPACE_HOW_TO.md) |
 | [xOSG-0](syn-xOSG-0/README.md) | Developmental orchestration research from ES-xOSG-7 through Seed | [Developmental architecture](syn-xOSG-0/ARCHITECTURE.md) | [Read the source ledger](syn-xOSG-0/docs/SOURCE_LEDGER.md) |
 | [Mill Factory](mill-factory/README.md) | PowerShell work batches with evidence, gates, and fail-closed promotion | [Batch architecture](mill-factory/ARCHITECTURE.md) | [Create a disposable batch](mill-factory/HOW_TO.md) |
 | [Code-Lexigraph](code-lexigraph/README.md) | Bounded Python code reconstruction with bidirectional traces and a restricted construction grammar | [Design and grammar](code-lexigraph/docs/DESIGN.md) | [Inspect a reconstruction](code-lexigraph/HOW_TO.md) |
@@ -38,7 +38,7 @@ AI instrumentation and human-led research prototypes for inspectable AI-assisted
 | [Holoquary v1.3](holoquary/README.md) | Reconstituted C99 prototype for deterministic logic, explicit uncertainty, and small transactional state | [Computational model](holoquary/README.md#what-holoquary-is) | [Read the reconstitution record](holoquary/RECONSTITUTION.md) |
 | [Governed Microserver Transmigration](governed-microserver-transmigration/README.md) | Candidate-only validation of JSON microserver manifests and declared glue | [Microserver and glue architecture](governed-microserver-transmigration/docs/ARCHITECTURE.md) | [Review the verification scope](governed-microserver-transmigration/docs/VERIFICATION.md) |
 
-**xOSG family entry points:** [Amorphous Durable AI Workspace / DWSK](amorphous-durable-ai-workspace/README.md) (source-qualified storage and recovery; [architecture](amorphous-durable-ai-workspace/ARCHITECTURE.md)), [Naked Shell](Naked%20Shell/README.md) (identity only), [Synthetic Simulations](Synthetic%20Simulations/README.md) (public research account and retained failed experiment; [reading guide](Synthetic%20Simulations/HOW_TO.md)), and [Instrumentation](Instrumentation/README.md) (related tooling and worked controller examples; [architecture](Instrumentation/ARCHITECTURE.md)).
+**xOSG family entry points:** [Amorphous Durable AI Workspace / DWSK](amorphous-durable-ai-workspace/README.md) (source-qualified storage and recovery; [architecture](amorphous-durable-ai-workspace/ARCHITECTURE.md)), [Naked Shell](Naked%20Shell/README.md) ([standalone interface prototypes](Naked%20Shell/interfaces/readme.md); no shell runtime), [Synthetic Simulations](Synthetic%20Simulations/README.md) (public research account and retained failed experiment; [reading guide](Synthetic%20Simulations/HOW_TO.md)), and [Instrumentation](Instrumentation/README.md) (related tooling and worked controller examples; [architecture](Instrumentation/ARCHITECTURE.md)).
 
 These are separate research systems, not one finished product. Each keeps its own contracts, evidence, compatibility boundaries, validation status, integration gates, and release decisions.
 
@@ -91,7 +91,7 @@ This is a conceptual map, not a dependency graph.
 > instrumentation it needs. Read the downstream how-to only after a specific,
 > approved controller exists for the tool in question.
 
-xOSG, **expert Overlay System Gestalt**, brings together durable project storage, a staged shell identity, and bounded AI control-plane research. DWSK supplies local transactional records, a hash-chained journal, verified checkpoints, and quorum recovery. Naked Shell remains identity-only. Synthetic Simulations documents a private control-plane prototype and preserves a sanitized failed experiment as failed.
+xOSG, **expert Overlay System Gestalt**, brings together durable project storage, a staged shell identity, and bounded AI control-plane research. DWSK supplies local transactional records, a hash-chained journal, verified checkpoints, and quorum recovery. Naked Shell has separately documented authoring interfaces, but no implemented shell runtime or execution binding. Synthetic Simulations documents a private control-plane prototype and preserves a sanitized failed experiment as failed.
 
 The separate [Instrumentation](Instrumentation/README.md) package documents a
 tool-by-tool method for moving justified mechanical work out of an LLM prompt.
@@ -335,7 +335,7 @@ The emphasis is not on claiming these problems are solved. The emphasis is on ma
 xOSG-prototype/
 │
 ├── amorphous-durable-ai-workspace/  DWSK source and development checks
-├── Naked Shell/                staged shell identity
+├── Naked Shell/                shell design and standalone interfaces
 ├── Synthetic Simulations/      bounded documentation and failed source
 ├── docs/xosg/                  family overview, license and migration records
 ├── Instrumentation/           tool instrumentation and controller examples

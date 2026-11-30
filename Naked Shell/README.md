@@ -10,6 +10,10 @@ Current truth state: project identity and xOSG membership accepted. No shell
 implementation, parser, command grammar, execution model, platform adapter, or
 security authority is claimed by this folder yet.
 
+## Standalone interface prototypes
+
+The [interfaces index](interfaces/readme.md) collects independent authoring surfaces. Try [Scaffold Walker](interfaces/scaffold-walker/README.md) to edit a hierarchy and export Markdown, or inspect the [CLI Text Engine](interfaces/cli-text-engine/README.md) for text editing, history, and autocomplete. Neither is wired to a Naked Shell runtime or grants shell execution authority.
+
 ## NLP development relationship — candidate interface
 
 [NLP Development Suite](../nlp-development-suite/README.md) provides a
