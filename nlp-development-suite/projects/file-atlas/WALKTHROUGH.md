@@ -36,6 +36,6 @@ phrase -> parse -> inspect candidate -> explicit run -> bounded read
 
 A search covers the selected workspace and stops at the prototype's documented limits. Check the reported bounds and skipped files before treating a no-match result as meaningful. Use the demo or a disposable folder without sensitive files while learning the interface. The [component README](README.md) records the limits.
 
-The checked-in browser assets are sufficient for this demo. Do not use the old rebuild command as a setup step: as currently written, [build_data.py](build_data.py) expects a parent-directory catalog, while the [source alias catalog](../natural-language-front-end/command_aliases.json) now lives with the front end. This walkthrough does not change that builder.
+The checked-in browser assets are sufficient for the demo. To rebuild after changing the [shared alias catalog](../natural-language-front-end/command_aliases.json), run `python build_data.py` from the File Atlas directory. It reads the catalog from the Natural Language Front End and regenerates `dist/data/command_aliases.json` and `dist/data/manifest.json`. Run `node verify_frontend.mjs` to check the demo fixtures against the regenerated data.
 
 [Back to the NLP suite reader map](../../START_HERE.md)

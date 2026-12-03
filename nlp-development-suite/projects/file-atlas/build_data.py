@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
-SOURCE = ROOT.parent / "command_aliases.json"
+SOURCE = ROOT.parent / "natural-language-front-end" / "command_aliases.json"
 DATA = ROOT / "dist" / "data"
 
 

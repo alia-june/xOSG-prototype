@@ -6,7 +6,7 @@ File Atlas loads the same `omni-alias/0.1` catalog and supports workspace displa
 
 The interface starts with a built-in demonstration workspace. A user can choose a local folder through the browser's File System Access API; a directory-input fallback is provided when that API is unavailable. File contents are processed in the browser session and are not sent to an application backend.
 
-Run `build_data.py` after changing `../command_aliases.json`, then serve `dist/` with a static web server.
+The checked-in `dist/` is ready for the [demo walkthrough](WALKTHROUGH.md). After changing the [shared alias catalog](../natural-language-front-end/command_aliases.json), run `python build_data.py` from this directory to regenerate the browser catalog and its manifest. Then run `node verify_frontend.mjs` to check the bundled demo fixtures.
 
 ## Bounds
 
