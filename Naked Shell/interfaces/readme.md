@@ -13,6 +13,7 @@ The interfaces provide surfaces for authoring, editing, navigation, and inspecti
 | --- | --- | --- | --- |
 | [CLI Text Engine](cli-text-engine/README.md) | CLI-oriented rich text editor | Text input, command history, context-switch autocomplete, and diagnostics | [index.html](cli-text-engine/index.html) |
 | [Scaffold Walker](scaffold-walker/README.md) | Graphical hierarchical editor | Build and navigate generic tree structures with live Markdown output | [Standalone v0.8 HTML](scaffold-walker/scaffold_walker_slim_v0_8.html) |
+| [Slash Navigator](slash-navigator/README.md) | Keyboard-driven Python terminal navigator | Browse parent and child directories; standalone R6 research preview tested on Linux | [slash_navigator.py](slash-navigator/slash_navigator.py) |
 
 ## System context
 
@@ -22,6 +23,8 @@ flowchart TD
     N --> I["Interfaces — authoring and interaction"]
     I --> C["CLI Text Engine"]
     I --> S["Scaffold Walker"]
+    I --> V["Slash Navigator"]
+    V --> D["Local directory navigation"]
     C --> T["Editable text and command-oriented input"]
     S --> H["Hierarchical data and Markdown"]
     T -. "future contract required" .-> B["Shell receiving boundary — not implemented here"]
@@ -35,7 +38,7 @@ Solid lines represent repository organization or local interface outputs; dashed
 - Each project has its own README, entry point, dependencies, and documented operating procedure.
 - Scaffold Walker is a dependency-free, browser-local authoring tool.
 - CLI Text Engine uses a local static server for ES modules and includes an optional server control surface; refer to its README for details.
-- Neither project's placement establishes an execution contract, a shared parser, or permission to execute arbitrary shell commands.
+- No interface's placement establishes an execution contract, a shared parser, or permission to execute arbitrary shell commands.
 
 ## Development organization
 
