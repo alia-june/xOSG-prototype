@@ -6,7 +6,7 @@ The suite is active: these are separate language and file-interface research pro
 | --- | --- | --- |
 | See how an English sentence can have two parses | [Natural Language Front End](projects/natural-language-front-end/README.md) | A worked ambiguity example. The parser produces candidate trees rather than choosing a meaning. |
 | See how a phrase becomes a bounded file operation | [File Atlas demo](projects/file-atlas/WALKTHROUGH.md) | Try the bundled workspace and compare a direct read with an ambiguous command. |
-| Examine words, candidate senses, and relations | [Lexicon Atlas](projects/lexicon-atlas/README.md) | A graphical code-only prototype. Approved lexical data is prepared separately. |
+| Examine words, candidate senses, and relations | [Lexicon Atlas walkthrough](LEXICON_ATLAS_WALKTHROUGH.md) | Follow an invented spelling through two senses, separate source records, and a relation. |
 | Find the test scope without bringing in a corpus | [Data-free test profile](PROTOTYPE_TEST_PROFILE.md) | What can be checked with the shipped fixtures, and what that does not establish. |
 | Understand why the Roget growth path closed | [Retirement record](review/roget-growth-retirement-2026-11-13/RETIREMENT_RECORD.md) | The decision applies to that research lane, not to the whole NLP suite. |
 
