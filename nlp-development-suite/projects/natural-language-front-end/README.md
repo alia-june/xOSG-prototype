@@ -16,17 +16,16 @@ The [NLP layer order](NLP_LAYER_ORDER.md) places pinned WordNet second, local
 session history third, web proposals fourth, and optional LLM proposals last.
 The [WordNet data and query guide](WORDNET_DATA.md) documents the verified
 complete OEWN 2025 download plus definition and word-relation commands.
-The [Lexicon Atlas](wordnet-explorer-site/README.md) provides a graphical web
-view of the same complete local release, with search, every candidate sense,
-definitions, examples, relation filters, and a clickable relation graph.
+[Lexicon Atlas](../lexicon-atlas/README.md) is the separate graphical prototype
+for exploring lexical sources, candidate senses, and their relationships.
 The [Control Draft scaffold](CONTROL_DRAFT_SCAFFOLD.md) defines a separate,
 proposal-only exchange shape for questionnaire interpretations.
 The [researched file-function matrix](FILE_FUNCTION_MATRIX.md) compares
 PowerShell, GNU/Linux utilities, and Windows Command Prompt; its
 [implementation TODO](FILE_FUNCTION_TODO.md) tracks the next capabilities.
-The [File Atlas](file-interface-site/README.md) web front end applies the same
-reviewed alias catalog to a browser-selected read-only workspace. Parsing,
-collision review, and bounded file access remain separate steps.
+[File Atlas](../file-atlas/README.md) is the separate browser prototype for
+read-only work with a selected folder. Its demo workspace lets readers try the
+interface without selecting a local folder.
 
 This is a small, deterministic English parser. It uses a written vocabulary and
 phrase rules, so its output is reproducible and every accepted structure can be
@@ -82,9 +81,10 @@ Then run:
 .\.venv\Scripts\python.exe .\verify_wordnet.py
 ```
 
-For the graphical explorer, serve `wordnet-explorer-site/dist` with a static
-web server. Rebuild its deterministic data shards with
-`wordnet-explorer-site/build_data.py` after changing the pinned WordNet data.
+For the graphical explorer, follow [Lexicon Atlas data setup](../lexicon-atlas/DATA_INSTALLATION.md).
+That prototype supplies the interface and builders, not WordNet data or
+prebuilt lexical shards. Prepare permitted data and build the shards before
+serving its `dist/` directory.
 
 WordNet supplies candidate nouns and adjectives, including inflected forms
 through `wn`'s Morphy rules. The output records WordNet part-of-speech
@@ -128,7 +128,9 @@ contextual meaning.
 
 The output uses the provisional [`handoff_stub.schema.json`](handoff_stub.schema.json).
 The sister machine's contract is still being designed, so `execution_allowed`
-is always false and every item is unadopted. Run the prompt corpus with:
+is always false and every item is unadopted. The historical corpus commands
+below require a separately available local archive; they cannot be reproduced
+from this public checkout alone:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-handoff.txt
@@ -160,11 +162,10 @@ then creates a new directory of aPROMPT 1.0 meaning documents. The current
 75-document result covers all 1,196 fragments. Every statement remains
 unresolved because the existing modal/imperative candidates cannot be
 represented faithfully by the receiving `ground-boolean/1.0` compiler.
-No adoption, approval, or execution is performed. See the
-[integration record](SISTER_CONTRACT_INTEGRATION.md) and
-[generated handoff manifest](sister_handoff_2026-09-16_v1/manifest.json).
-The [unresolved review package](sister_handoff_2026-09-16_v1_unresolved.zip)
-contains the manifest and all 75 meaning documents.
+No adoption, approval, or execution is performed. The
+[integration record](SISTER_CONTRACT_INTEGRATION.md) documents the historical
+run. Its generated handoff manifest and unresolved review ZIP are not included
+in this public checkout.
 
 For text deliberately written in a small Boolean English subset,
 [`controlled_boolean.py`](controlled_boolean.py) can emit actual aPROMPT
