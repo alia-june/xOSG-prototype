@@ -28,7 +28,7 @@ AI instrumentation and human-led research prototypes for inspectable AI-assisted
 | [xOSG-0](syn-xOSG-0/README.md) | Developmental orchestration research from ES-xOSG-7 through Seed | [Developmental architecture](syn-xOSG-0/ARCHITECTURE.md) | [Read the source ledger](syn-xOSG-0/docs/SOURCE_LEDGER.md) |
 | [Mill Factory](mill-factory/README.md) | PowerShell work batches with evidence, gates, and fail-closed promotion | [Batch architecture](mill-factory/ARCHITECTURE.md) | [Create a disposable batch](mill-factory/HOW_TO.md) |
 | [Code-Lexigraph](code-lexigraph/README.md) | Bounded Python code reconstruction with bidirectional traces and a restricted construction grammar | [Design and grammar](code-lexigraph/docs/DESIGN.md) | [Inspect a reconstruction](code-lexigraph/HOW_TO.md) |
-| [NLP Development Suite](nlp-development-suite/README.md) | Code-only lexical, grammar, Atlas, and non-executing interpretation prototypes with separately managed data | [Suite boundaries and components](nlp-development-suite/README.md) | [Run the data-free checks](nlp-development-suite/README.md#quick-start-data-free-validation) |
+| [NLP Development Suite](nlp-development-suite/START_HERE.md) | Code-only lexical, grammar, Atlas, and non-executing interpretation prototypes with separately managed data | [Find a project](nlp-development-suite/START_HERE.md) | [Data-free test profile](nlp-development-suite/PROTOTYPE_TEST_PROFILE.md) |
 | [Etabit Schema](etabit-schema/README.md) | Draft multi-drive construction schema, source and reference examples, and unresolved contracts | [Drive and authority architecture](etabit-schema/ARCHITECTURE.md) | [Review and validate a descriptor](etabit-schema/HOW_TO.md) |
 | [Syn-Etabit Transformer — Textual](syn-etabit-transformer-textual/README.md) | Reference-native document construction research and a retained CPU compatibility service | [Construction and service architecture](syn-etabit-transformer-textual/ARCHITECTURE.md) | [Read the service setup and environment limits](syn-etabit-transformer-textual/service/README.md) |
 | [sf-AmorphDataDrive](sf-amorph-data-drive/README.md) | Locked v0.3 raw substrate baseline and locked v0.1 member identity contract | [Locked v0.3 specification](sf-amorph-data-drive/specifications/sf_edabit_amorph_data_drive_locked_spec_v0_3.md) and [locked sf-UUID contract](sf-amorph-data-drive/contracts/SF_UUID_IDENTITY_CONTRACT_v0.1_LOCKED.md) | [Review a specification change](sf-amorph-data-drive/HOW_TO.md) |
@@ -187,7 +187,7 @@ hardening, universal sentinel semantics, or guarantees about external effects.
 
 ## NLP Development Suite — bounded language tooling
 
-**[Open project →](nlp-development-suite/README.md)** · **[Data policy →](nlp-development-suite/DATA_POLICY.md)** · **[Test profile →](nlp-development-suite/PROTOTYPE_TEST_PROFILE.md)**
+**[Start here →](nlp-development-suite/START_HERE.md)** · **[Suite research record →](nlp-development-suite/README.md)** · **[Data policy →](nlp-development-suite/DATA_POLICY.md)** · **[Test profile →](nlp-development-suite/PROTOTYPE_TEST_PROFILE.md)**
 
 The NLP Development Suite stages reusable lexical primitives, a controlled
 natural-language front end, a code-only Lexicon Atlas interface, a bounded
